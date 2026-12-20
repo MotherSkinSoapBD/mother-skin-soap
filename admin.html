@@ -1,0 +1,586 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#314b38">
+<meta name="robots" content="noindex,nofollow">
+<title>Mother Skin Soap — Admin</title>
+<style>
+:root{--g:#314b38;--cream:#f6f1e6;--gold:#b89555;--ink:#28332b;--line:#e8e1d4;--red:#a33b32}
+*{box-sizing:border-box}
+body{margin:0;background:#f7f8f5;color:var(--ink);font-family:system-ui,"Noto Sans Bengali","Hind Siliguri",sans-serif;line-height:1.6}
+header{background:var(--g);color:white;padding:18px 4%;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header a{color:white}
+main{max-width:1100px;margin:24px auto;padding:0 14px}
+.card{background:white;border:1px solid var(--line);border-radius:16px;padding:20px;margin:16px 0;box-shadow:0 5px 20px #2033280b}
+h1,h2,h3{color:var(--g);margin-top:0}
+label{display:block;font-weight:700;font-size:14px;margin:9px 0 4px}
+input,textarea,select{width:100%;padding:11px;border:1px solid #d8d2c7;border-radius:9px;font:inherit;background:white;color:var(--ink)}
+input[type=checkbox]{width:auto}
+textarea{min-height:78px}
+button,.btn{border:0;border-radius:9px;padding:10px 15px;background:var(--g);color:white;font:inherit;font-weight:750;cursor:pointer}
+button.secondary{background:#eee9df;color:var(--g)}
+button.danger{background:var(--red)}
+button:disabled{opacity:.5;cursor:wait}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.full{grid-column:1/-1}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}
+.tabs button.active{background:var(--gold);color:#201b11}
+.panel{display:none}.panel.active{display:block}
+.msg{padding:10px;border-radius:9px;background:#f2f5ef;margin:12px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.error{background:#fff0ee;color:#8b251d}
+.msg.success{background:#edf8ef;color:#245b31}
+table{width:100%;border-collapse:collapse;min-width:760px}img{max-width:100%}.card{min-width:0}
+th,td{padding:10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.tablewrap{overflow:auto}
+.productrow{display:grid;grid-template-columns:74px 1fr auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.productrow img{width:74px;height:74px;object-fit:cover;border-radius:10px;background:var(--cream)}
+.small{font-size:12px;color:#667066}
+.hidden{display:none!important}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.loginbox{max-width:520px;margin:35px auto}
+.badge{display:inline-block;background:#f4efe4;color:#5d4a26;padding:3px 9px;border-radius:20px;font-size:12px}
+@media(max-width:650px){.grid{grid-template-columns:1fr}.full{grid-column:auto}.card{padding:15px}.productrow{grid-template-columns:58px 1fr}.productrow img{width:58px;height:58px}.productrow .actions{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<header>
+ <div><strong>Mother Skin Soap</strong><div class="small" style="color:#e5eadf">স্বতন্ত্র Admin Dashboard</div></div>
+ <a href="./">ওয়েবসাইট দেখুন ↗</a>
+</header>
+<main>
+<section class="card loginbox" id="loginCard">
+ <h1>Admin Login</h1>
+ <p>অনুমোদিত Admin ইমেইলে একবার ব্যবহারযোগ্য লগইন লিংক পাঠানো হবে।</p>
+ <label for="email">Admin ইমেইল</label>
+ <input id="email" type="email" value="eakubb8@gmail.com" autocomplete="email" inputmode="email">
+ <div class="actions" style="margin-top:12px">
+  <button id="sendLink" type="button">লগইন লিংক পাঠান</button>
+ </div>
+ <div class="msg" id="loginMsg" role="status" aria-live="polite">শুধু নির্ধারিত Admin ইমেইল অনুমোদিত।</div>
+ <div class="small">লিংক না এলে Gmail-এর Spam/Promotions ফোল্ডারও দেখুন।</div>
+</section>
+
+<section id="dashboard" class="hidden">
+ <div class="card">
+  <div class="actions" style="justify-content:space-between;align-items:center">
+   <div><h1 style="margin:0">Admin Dashboard</h1><span id="signedIn" class="small"></span></div>
+   <button class="secondary" id="logout" type="button">লগআউট</button>
+  </div>
+  <div id="globalMsg" class="msg">ড্যাশবোর্ড প্রস্তুত।</div>
+ </div>
+ <nav class="tabs">
+  <button class="active" data-tab="settings" type="button">ওয়েবসাইট সেটিংস</button>
+  <button data-tab="products" type="button">পণ্য পরিচালনা</button>
+  <button data-tab="gallery" type="button">ছবি ও ভিডিও</button>
+  <button data-tab="orders" type="button">অর্ডার</button>
+ </nav>
+ <section class="panel active" id="tab-settings"><div class="card">
+  <h2>হোমপেজ ও যোগাযোগ</h2>
+  <div class="grid">
+   <div><label for="site_title">ওয়েবসাইটের নাম</label><input id="site_title"></div>
+   <div><label for="default_price">প্রতি পিসের ডিফল্ট মূল্য (৳)</label><input id="default_price" type="number" min="0"></div>
+   <div class="full"><label for="hero_title">হোমপেজের বড় শিরোনাম</label><input id="hero_title"></div>
+   <div class="full"><label for="hero_subtitle">হোমপেজের পরিচিতি</label><textarea id="hero_subtitle"></textarea></div>
+   <div class="full"><label for="about_text">আমাদের সম্পর্কে</label><textarea id="about_text"></textarea></div>
+   <div><label for="whatsapp_number">WhatsApp নম্বর (দেশের কোডসহ, + ছাড়া)</label><input id="whatsapp_number"></div>
+   <div><label for="contact_address">ঠিকানা</label><input id="contact_address"></div>
+   <div><label for="theme_green">প্রধান সবুজ রং (Hex)</label><input id="theme_green" placeholder="#314b38"></div>
+   <div><label for="theme_gold">সোনালি রং (Hex)</label><input id="theme_gold" placeholder="#b89555"></div>
+   <div class="full"><label for="hero_image_url">হিরো ব্যানার ছবির URL (ঐচ্ছিক)</label><input id="hero_image_url" type="url" placeholder="https://..."></div>
+  </div>
+  <div class="actions" style="margin-top:14px"><button id="saveSettings" type="button">সেটিংস সেভ করুন</button></div>
+ </div></section>
+
+ <section class="panel" id="tab-products">
+  <div class="card">
+   <h2 id="productFormTitle">নতুন পণ্য যোগ করুন</h2><input id="productId" type="hidden">
+   <div class="grid">
+    <div><label for="p_name">পণ্যের নাম</label><input id="p_name" required></div>
+    <div><label for="p_price">দাম (৳)</label><input id="p_price" type="number" min="0" step="0.01" placeholder="প্রকৃত দাম লিখুন"></div>
+    <div class="full"><label for="p_description">পণ্যের বিবরণ</label><textarea id="p_description"></textarea></div>
+    <div class="full"><label for="p_image_file">পণ্যের ছবি আপলোড</label><input id="p_image_file" type="file" accept="image/*"><span class="small">নতুন ছবি না দিলে আগের ছবিই থাকবে। অথবা নিচে ছবির সরাসরি URL দিন।</span></div>
+    <div class="full"><label for="p_image_url">ছবির URL</label><input id="p_image_url" type="url" placeholder="https://..."></div>
+    <div><label for="p_sort">ক্রম</label><input id="p_sort" type="number" value="0"></div>
+    <div><label><input id="p_active" type="checkbox" checked> ওয়েবসাইটে প্রকাশ করুন</label></div>
+   </div>
+   <div class="actions" style="margin-top:14px"><button id="saveProduct" type="button">পণ্য সেভ করুন</button><button class="secondary" id="clearProduct" type="button">ফর্ম খালি করুন</button></div>
+  </div>
+  <div class="card"><h2>পণ্যের তালিকা</h2><div class="actions" style="margin-bottom:12px"><button class="secondary" id="importLegacy" type="button">বর্তমান ওয়েবসাইটের পণ্য Admin-এ আনুন</button></div><div id="productList">লোড হচ্ছে…</div></div>
+ </section>
+
+ <section class="panel" id="tab-gallery"><div class="card">
+  <h2>ছবির গ্যালারি ও ভিডিও</h2>
+  <label for="gallery_images">গ্যালারির ছবি URL — প্রতি লাইনে একটি URL</label><textarea id="gallery_images" placeholder="https://example.com/photo1.jpg&#10;https://example.com/photo2.jpg"></textarea>
+  <label for="video_url">YouTube ভিডিও লিংক</label><input id="video_url" type="url" placeholder="https://www.youtube.com/watch?v=...">
+  <div class="actions" style="margin-top:14px"><button id="saveMedia" type="button">ছবি ও ভিডিও সেভ করুন</button></div>
+ </div></section>
+
+ <section class="panel" id="tab-orders"><div class="card">
+  <div class="actions" style="justify-content:space-between"><h2>ক্রেতাদের অর্ডার</h2><button id="refreshOrders" class="secondary" type="button">রিফ্রেশ</button></div>
+  <div class="tablewrap"><table><thead><tr><th>তারিখ</th><th>ক্রেতা</th><th>পণ্য</th><th>পরিমাণ</th><th>মোট</th><th>অবস্থা</th></tr></thead><tbody id="ordersBody"><tr><td colspan="6">লোড হচ্ছে…</td></tr></tbody></table></div>
+ </div></section>
+</section>
+</main>
+
+<script>
+/*
+  Mother Skin Soap Admin
+  Supabase URL ও publishable key আপনার দেওয়া তথ্য অনুযায়ী রাখা হয়েছে।
+  লগইন ইমেইল: eakubb8@gmail.com
+*/
+const SUPABASE_URL = 'https://mgawxhktblbzrcmnnmio.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_Tj2-65hJ8kFrKpVkBXvmyw_J7v3YC7y';
+const ADMIN_EMAIL = 'eakubb8@gmail.com';
+const $ = id => document.getElementById(id);
+let db = null;
+let authListenerRegistered = false;
+let activeUserId = null;
+const BLANK_IMG = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+const IMAGE_TYPES = { 'image/jpeg':'jpg', 'image/png':'png', 'image/webp':'webp', 'image/gif':'gif' };
+
+const uuid = () => (window.crypto?.randomUUID
+ ? window.crypto.randomUUID()
+ : Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12));
+const toLatinDigits = value => String(value ?? '').replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d));
+function cleanUrl(value, label, allowDataImage = false) {
+ const text = String(value || '').trim();
+ if (!text) return '';
+ if (allowDataImage && text.startsWith('data:image/')) return text;
+ let url;
+ try { url = new URL(text); } catch { url = null; }
+ if (!url || (url.protocol !== 'https:' && url.protocol !== 'http:')) {
+  throw new Error(label + ' সঠিক নয়। https:// দিয়ে শুরু হওয়া পূর্ণ লিংক দিন।');
+ }
+ return text;
+}
+function cleanPrice(value, label) {
+ const price = Number(toLatinDigits(value) || 0);
+ if (!Number.isFinite(price) || price < 0) throw new Error(label + ' সঠিক সংখ্যা হতে হবে।');
+ return price;
+}
+async function busy(button, task) {
+ if (button.disabled) return;
+ button.disabled = true;
+ try { return await task(); } finally { button.disabled = false; }
+}
+
+const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({
+ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+}[c]));
+
+function loginMessage(message, type='') {
+ const box = $('loginMsg');
+ if (!box) return;
+ box.textContent = message;
+ box.className = 'msg' + (type ? ' ' + type : '');
+}
+function say(message, type='') {
+ const box = $('globalMsg');
+ if (!box) return;
+ box.textContent = message;
+ box.className = 'msg' + (type ? ' ' + type : '');
+}
+function switchTab(name) {
+ document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+ document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + name));
+}
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+
+async function loadSupabaseLibrary() {
+ if (window.supabase?.createClient) return true;
+ const urls = [
+  'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',
+  'https://unpkg.com/@supabase/supabase-js@2'
+ ];
+ for (const url of urls) {
+  try {
+   await new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = url;
+    script.async = true;
+    script.onload = resolve;
+    script.onerror = () => reject(new Error('লাইব্রেরি লোড হয়নি: ' + url));
+    document.head.appendChild(script);
+   });
+   if (window.supabase?.createClient) return true;
+  } catch (error) {
+   console.warn(error);
+  }
+ }
+ return false;
+}
+
+function showLogin() {
+ $('loginCard').classList.remove('hidden');
+ $('dashboard').classList.add('hidden');
+}
+async function ensureAdmin(session) {
+ const user = session?.user;
+ if (user?.email?.toLowerCase() === ADMIN_EMAIL) {
+  // একই লগইনে বারবার লোড করলে লেখা চলাকালীন ফর্মের তথ্য মুছে যেত
+  if (activeUserId === user.id) return;
+  activeUserId = user.id;
+  $('loginCard').classList.add('hidden');
+  $('dashboard').classList.remove('hidden');
+  $('signedIn').textContent = 'লগইন: ' + ADMIN_EMAIL;
+  const results = await Promise.allSettled([loadSettings(), loadProducts(), loadOrders()]);
+  const failed = results.find(r => r.status === 'rejected');
+  if (failed) say('কিছু তথ্য লোড হয়নি: ' + (failed.reason?.message || failed.reason), 'error');
+ } else {
+  activeUserId = null;
+  showLogin();
+  if (user) {
+   await db.auth.signOut();
+   loginMessage('এই অ্যাকাউন্টটি Admin হিসেবে অনুমোদিত নয়।', 'error');
+  }
+ }
+}
+
+async function sendLoginLink() {
+ const email = $('email').value.trim().toLowerCase();
+ if (email !== ADMIN_EMAIL) {
+  loginMessage('এই ইমেইলটি Admin হিসেবে অনুমোদিত নয়।', 'error');
+  return;
+ }
+ if (!db) {
+  loginMessage('Supabase সংযোগ তৈরি হয়নি। ইন্টারনেট সংযোগ পরীক্ষা করে পেজটি রিফ্রেশ করুন।', 'error');
+  return;
+ }
+
+ const button = $('sendLink');
+ button.disabled = true;
+ loginMessage('লগইন লিংক পাঠানোর চেষ্টা চলছে…');
+ try {
+  const redirectUrl = new URL('./admin.html', window.location.href).href;
+  const { error } = await db.auth.signInWithOtp({
+   email,
+   options: {
+    emailRedirectTo: redirectUrl,
+    shouldCreateUser: false
+   }
+  });
+  if (error) throw error;
+  loginMessage('Supabase অনুরোধ গ্রহণ করেছে। Gmail-এর Inbox, Spam ও Promotions ফোল্ডার দেখুন। ইমেইল না এলে Supabase Auth-এর SMTP ও Email Template পরীক্ষা করতে হবে।', 'success');
+ } catch (error) {
+  console.error('Admin login link error:', error);
+  loginMessage('লিংক পাঠানো যায়নি: ' + (error?.message || String(error)), 'error');
+ } finally {
+  button.disabled = false;
+ }
+}
+$('sendLink').addEventListener('click', sendLoginLink);
+$('email').addEventListener('keydown', e => {
+ if (e.key === 'Enter' && !$('sendLink').disabled) { e.preventDefault(); sendLoginLink(); }
+});
+
+async function loadSettings() {
+ const { data, error } = await db.from('site_settings').select('*').eq('id', 1).maybeSingle();
+ if (error) { say('সেটিংস লোড হয়নি: ' + error.message, 'error'); return; }
+ if (!data) return;
+ ['site_title','default_price','hero_title','hero_subtitle','about_text','whatsapp_number','contact_address','theme_green','theme_gold','hero_image_url','video_url'].forEach(k => {
+  if ($(k)) $(k).value = data[k] ?? '';
+ });
+ let gallery = data.gallery_images;
+ if (typeof gallery === 'string') {
+  try { gallery = JSON.parse(gallery); } catch { gallery = gallery.split(/\r?\n/); }
+ }
+ $('gallery_images').value = Array.isArray(gallery) ? gallery.filter(Boolean).join('\n') : '';
+}
+async function saveSettings() {
+ const green = $('theme_green').value.trim() || '#314b38';
+ const gold = $('theme_gold').value.trim() || '#b89555';
+ const isHex = v => /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(v);
+ if (!isHex(green) || !isHex(gold)) throw new Error('রঙের কোড সঠিক নয়। উদাহরণ: #314b38');
+ let whatsapp = toLatinDigits($('whatsapp_number').value).replace(/\D/g, '');
+ if (/^01\d{9}$/.test(whatsapp)) whatsapp = '88' + whatsapp;
+ $('whatsapp_number').value = whatsapp;
+ const heroImage = cleanUrl($('hero_image_url').value, 'হিরো ব্যানার ছবির URL');
+ const defaultPrice = cleanPrice($('default_price').value, 'ডিফল্ট মূল্য');
+ const payload = {
+  id: 1,
+  site_title: $('site_title').value.trim(),
+  default_price: defaultPrice,
+  hero_title: $('hero_title').value.trim(),
+  hero_subtitle: $('hero_subtitle').value.trim(),
+  about_text: $('about_text').value.trim(),
+  whatsapp_number: whatsapp,
+  contact_address: $('contact_address').value.trim(),
+  theme_green: green,
+  theme_gold: gold,
+  hero_image_url: heroImage || null
+ };
+ const { error } = await db.from('site_settings').upsert(payload, { onConflict: 'id' });
+ say(error ? 'সেটিংস সেভ হয়নি: ' + error.message : 'ওয়েবসাইটের সেটিংস সেভ হয়েছে।', error ? 'error' : 'success');
+}
+$('saveSettings').addEventListener('click', () => busy($('saveSettings'), saveSettings).catch(e => say('সেটিংস সেভ হয়নি: ' + (e.message || e), 'error')));
+
+$('saveMedia').addEventListener('click', () => busy($('saveMedia'), async () => {
+ const gallery = $('gallery_images').value.split(/\r?\n/).map(x => x.trim()).filter(Boolean)
+  .map((x, i) => cleanUrl(x, 'গ্যালারির ' + (i + 1) + ' নম্বর লাইনের URL'));
+ const video = cleanUrl($('video_url').value, 'ভিডিও লিংক');
+ const { error } = await db.from('site_settings').upsert({
+  id: 1,
+  gallery_images: gallery,
+  video_url: video || null
+ }, { onConflict: 'id' });
+ say(error ? 'ছবি/ভিডিও সেভ হয়নি: ' + error.message : 'গ্যালারি ও ভিডিওর তথ্য সেভ হয়েছে।', error ? 'error' : 'success');
+}).catch(e => say('ছবি/ভিডিও সেভ হয়নি: ' + (e.message || e), 'error')));
+
+function clearProduct() {
+ $('productId').value = '';
+ $('p_name').value = '';
+ $('p_price').value = '';
+ $('p_description').value = '';
+ $('p_image_url').value = '';
+ $('p_image_file').value = '';
+ $('p_sort').value = '0';
+ $('p_active').checked = true;
+ $('productFormTitle').textContent = 'নতুন পণ্য যোগ করুন';
+}
+$('clearProduct').addEventListener('click', clearProduct);
+
+async function uploadProductImage() {
+ const file = $('p_image_file').files[0];
+ if (!file) return cleanUrl($('p_image_url').value, 'ছবির URL', true);
+ if (!IMAGE_TYPES[file.type]) throw new Error('শুধু JPG, PNG, WebP বা GIF ছবি আপলোড করুন।');
+ if (file.size > 5 * 1024 * 1024) throw new Error('ছবির আকার ৫ MB-এর কম হতে হবে।');
+ const ext = IMAGE_TYPES[file.type];
+ const path = 'products/' + uuid() + '.' + ext;
+ let uploadResult;
+ try {
+  uploadResult = await db.storage.from('mother-skin-assets').upload(path, file, { upsert: false, contentType: file.type, cacheControl: '3600' });
+ } catch (networkError) {
+  throw new Error('ছবি Storage-এ পাঠানো যায়নি (নেটওয়ার্ক/Storage সংযোগ): ' + (networkError?.message || networkError) + '। Bucket-এর নাম mother-skin-assets এবং Storage policy পরীক্ষা করুন।');
+ }
+ if (uploadResult.error) {
+  const message = uploadResult.error.message || String(uploadResult.error);
+  throw new Error('ছবি আপলোড হয়নি: ' + message + '। Supabase Storage-এ mother-skin-assets bucket ও Admin upload policy থাকতে হবে।');
+ }
+ const publicUrl = db.storage.from('mother-skin-assets').getPublicUrl(path)?.data?.publicUrl;
+ if (!publicUrl) throw new Error('ছবি আপলোড হয়েছে, কিন্তু Public URL পাওয়া যায়নি। Bucket public আছে কি না পরীক্ষা করুন।');
+ return publicUrl;
+}
+async function saveProduct() {
+ try {
+  const name = $('p_name').value.trim();
+  if (!name) throw new Error('পণ্যের নাম লিখুন।');
+  if ($('p_price').value.trim() === '') throw new Error('পণ্যের প্রকৃত দাম লিখুন।');
+  const price = cleanPrice($('p_price').value, 'দাম');
+  const image_url = await uploadProductImage();
+  const payload = {
+   name,
+   description: $('p_description').value.trim(),
+   price,
+   image_url,
+   sort_order: Number($('p_sort').value || 0),
+   active: $('p_active').checked
+  };
+  const id = $('productId').value;
+  const result = id ? await db.from('products').update(payload).eq('id', id).select('id') : await db.from('products').insert(payload);
+  if (result.error) throw result.error;
+  if (id && !result.data?.length) throw new Error('পণ্যটি পাওয়া যায়নি বা পরিবর্তনের অনুমতি নেই। তালিকা দেখে আবার চেষ্টা করুন।');
+  say('পণ্য সেভ হয়েছে।', 'success');
+  clearProduct();
+  await loadProducts();
+ } catch (e) {
+  say('পণ্য সেভ হয়নি: ' + (e.message || e), 'error');
+ }
+}
+$('saveProduct').addEventListener('click', () => busy($('saveProduct'), saveProduct));
+
+$('importLegacy').addEventListener('click', async () => {
+ if (!confirm('বর্তমান index.html-এর নমুনা পণ্যগুলো Admin-এর পণ্য তালিকায় যোগ করবেন?')) return;
+ $('importLegacy').disabled = true;
+ try {
+  const existing = await db.from('products').select('id').limit(1);
+  if (existing.error) throw existing.error;
+  if (existing.data?.length) throw new Error('পণ্য তালিকায় আগে থেকেই পণ্য আছে। ডুপ্লিকেট এড়াতে Import বন্ধ রাখা হয়েছে।');
+  const response = await fetch('./index.html', { cache: 'no-store' });
+  if (!response.ok) throw new Error('index.html পড়া যায়নি।');
+  const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
+  const cards = [...doc.querySelectorAll('#products .product')];
+  if (!cards.length) throw new Error('index.html-এ পুরোনো পণ্যের কার্ড পাওয়া যায়নি।');
+  let order = 0;
+  for (const card of cards) {
+   const name = card.querySelector('h3')?.textContent?.trim();
+   if (!name) continue;
+   const description = card.querySelector('.product-info p')?.textContent?.trim() || '';
+   const image = card.querySelector('img')?.getAttribute('src') || '';
+   let image_url = image;
+   if (image.startsWith('data:image/')) {
+    const blob = await (await fetch(image)).blob();
+    const ext = IMAGE_TYPES[blob.type] || 'jpg';
+    const path = 'products/import-' + uuid() + '.' + ext;
+    const up = await db.storage.from('mother-skin-assets').upload(path, blob, { contentType: blob.type, upsert: false });
+    if (up.error) throw up.error;
+    image_url = db.storage.from('mother-skin-assets').getPublicUrl(path).data.publicUrl;
+   }
+   const priceMatch = toLatinDigits(card.querySelector('.price')?.textContent || '').match(/\d+/);
+   if (!priceMatch) throw new Error('“' + name + '” পণ্যের প্রকৃত দাম পুরোনো পেজে পাওয়া যায়নি। Admin থেকে সঠিক দাম দিয়ে আলাদাভাবে যোগ করুন।');
+   const price = Number(priceMatch[0]);
+   const ins = await db.from('products').insert({ name, description, price, image_url, active: true, sort_order: order++ });
+   if (ins.error) throw ins.error;
+  }
+  say('বর্তমান সাইটের পণ্যগুলো Admin-এ যোগ করা হয়েছে।', 'success');
+  await loadProducts();
+ } catch (e) {
+  say('Import সম্পন্ন হয়নি: ' + (e.message || e), 'error');
+ } finally {
+  $('importLegacy').disabled = false;
+ }
+});
+
+async function loadProducts() {
+ const { data, error } = await db.from('products').select('*').order('sort_order', { ascending: true });
+ if (error) { $('productList').textContent = 'পণ্য লোড হয়নি: ' + error.message; return; }
+ $('productList').innerHTML = (data || []).map(p => `<div class="productrow">
+  <img src="${esc(p.image_url || BLANK_IMG)}" alt="">
+  <div><strong>${esc(p.name)}</strong><div>৳ ${Number(p.price || 0).toLocaleString('en-BD')} · ${p.active ? 'প্রকাশিত' : 'লুকানো'}</div><div class="small">${esc(p.description)}</div></div>
+  <div class="actions"><button class="secondary" data-edit="${esc(p.id)}" type="button">এডিট</button><button class="danger" data-delete="${esc(p.id)}" type="button">মুছুন</button></div>
+ </div>`).join('') || 'এখনো কোনো পণ্য যোগ করা হয়নি।';
+ $('productList').querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => editProduct(data.find(p => String(p.id) === b.dataset.edit))));
+ $('productList').querySelectorAll('[data-delete]').forEach(b => b.addEventListener('click', () => deleteProduct(b.dataset.delete)));
+}
+function editProduct(p) {
+ if (!p) return;
+ $('productId').value = p.id;
+ $('p_name').value = p.name;
+ $('p_price').value = p.price ?? 0;
+ $('p_description').value = p.description || '';
+ $('p_image_url').value = p.image_url || '';
+ $('p_image_file').value = '';
+ $('p_sort').value = p.sort_order || 0;
+ $('p_active').checked = !!p.active;
+ $('productFormTitle').textContent = 'পণ্য পরিবর্তন করুন';
+ switchTab('products');
+ window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+async function deleteProduct(id) {
+ if (!confirm('এই পণ্যটি মুছে ফেলবেন?')) return;
+ const { data, error } = await db.from('products').delete().eq('id', id).select('id');
+ if (error) say('পণ্য মুছতে সমস্যা: ' + error.message, 'error');
+ else if (!data?.length) say('পণ্যটি মোছা যায়নি। এটি আগে থেকেই মোছা থাকতে পারে বা অনুমতি নেই।', 'error');
+ else {
+  // মোছা পণ্যটি এডিট ফর্মে খোলা থাকলে ফর্ম খালি করা হয়
+  if ($('productId').value === String(id)) clearProduct();
+  say('পণ্য মুছে ফেলা হয়েছে।', 'success');
+ }
+ await loadProducts();
+}
+
+function orderItemsText(value) {
+ if (!value) return '—';
+ let items = value;
+ if (typeof items === 'string') {
+  try { items = JSON.parse(items); } catch { return items; }
+ }
+ if (items && !Array.isArray(items)) items = items.items || items.products || [items];
+ if (Array.isArray(items)) {
+  return items.map(item => {
+   if (typeof item === 'string') return item;
+   const name = item.name || item.product_name || item.title || 'সাবান';
+   const qty = item.quantity ?? item.qty ?? 1;
+   return `${name} × ${qty}`;
+  }).join(', ');
+ }
+ return '—';
+}
+async function loadOrders() {
+ $('ordersBody').innerHTML = '<tr><td colspan="6">লোড হচ্ছে…</td></tr>';
+ const { data, error } = await db.from('orders').select('*').order('created_at', { ascending: false }).limit(250);
+ if (error) {
+  $('ordersBody').innerHTML = `<tr><td colspan="6">${esc(error.message)}</td></tr>`;
+  return;
+ }
+ if (!data?.length) {
+  $('ordersBody').innerHTML = '<tr><td colspan="6">এখনো কোনো অর্ডার নেই।</td></tr>';
+  return;
+ }
+ $('ordersBody').innerHTML = '';
+ data.forEach(o => {
+  const tr = document.createElement('tr');
+  const date = o.created_at ? new Date(o.created_at).toLocaleString('bn-BD') : '—';
+  const quantity = Number(o.total_quantity ?? o.quantity ?? 0);
+  const amount = Number(o.total_amount ?? o.total_price ?? 0);
+  tr.innerHTML = `<td>${esc(date)}</td>
+   <td><b>${esc(o.customer_name)}</b><br>${esc(o.phone)}<br>${esc(o.address)}</td>
+   <td>${esc(orderItemsText(o.order_items))}<br>${esc(o.note || '')}</td>
+   <td>${quantity}</td><td>৳ ${amount.toLocaleString('en-BD')}</td>
+   <td><select aria-label="অর্ডারের অবস্থা">
+    <option>নতুন</option><option>নিশ্চিত</option><option>প্রস্তুত হচ্ছে</option>
+    <option>পাঠানো হয়েছে</option><option>সম্পন্ন</option><option>বাতিল</option>
+   </select></td>`;
+  const sel = tr.querySelector('select');
+  let currentStatus = o.status || 'নতুন';
+  if (![...sel.options].some(x => x.value === currentStatus)) sel.add(new Option(currentStatus, currentStatus));
+  sel.value = currentStatus;
+  sel.addEventListener('change', async () => {
+   const newStatus = sel.value;
+   sel.disabled = true;
+   const { data: updated, error } = await db.from('orders').update({ status: newStatus }).eq('id', o.id).select('id');
+   sel.disabled = false;
+   if (error || !updated?.length) {
+    sel.value = currentStatus;
+    say('অর্ডার আপডেট হয়নি: ' + (error?.message || 'অর্ডারটি পাওয়া যায়নি বা পরিবর্তনের অনুমতি নেই।'), 'error');
+   } else {
+    currentStatus = newStatus;
+    o.status = newStatus;
+    say('অর্ডারের অবস্থা আপডেট হয়েছে।', 'success');
+   }
+  });
+  $('ordersBody').appendChild(tr);
+ });
+}
+
+$('logout').addEventListener('click', async () => {
+ if (!db) return;
+ const { error } = await db.auth.signOut();
+ if (error) say('লগআউট সমস্যা: ' + error.message, 'error');
+ else {
+  activeUserId = null;
+  showLogin();
+  loginMessage('আপনি লগআউট করেছেন।');
+ }
+});
+$('refreshOrders').addEventListener('click', () => loadOrders().catch(e => say(e.message, 'error')));
+
+async function startAdmin() {
+ loginMessage('ওয়েবসাইট প্রস্তুত হচ্ছে…');
+ const loaded = await loadSupabaseLibrary();
+ if (!loaded) {
+  loginMessage('Supabase লাইব্রেরি লোড হয়নি। ইন্টারনেট সংযোগ পরীক্ষা করে Chrome-এ পেজটি রিফ্রেশ করুন।', 'error');
+  $('sendLink').disabled = true;
+  return;
+ }
+ try {
+  db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+  });
+  loginMessage('প্রস্তুত। Admin ইমেইলে লগইন লিংক পাঠাতে বাটনে চাপ দিন।');
+  const { data, error } = await db.auth.getSession();
+  if (error) throw error;
+  await ensureAdmin(data.session);
+
+  if (!authListenerRegistered) {
+   authListenerRegistered = true;
+   db.auth.onAuthStateChange((event, session) => {
+    setTimeout(() => {
+     ensureAdmin(session).catch(e => {
+      console.error(e);
+      loginMessage('লগইন যাচাই সমস্যা: ' + (e.message || e), 'error');
+     });
+    }, 0);
+   });
+  }
+ } catch (error) {
+  console.error('Admin initialization error:', error);
+  loginMessage('Admin চালু করা যায়নি: ' + (error.message || error), 'error');
+  $('sendLink').disabled = true;
+ }
+}
+startAdmin();
+</script>
+</body>
+</html>

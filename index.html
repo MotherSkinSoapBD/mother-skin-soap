@@ -101,6 +101,18 @@ footer{background:#203328;color:#e9eee6;padding:48px 0 20px}.footgrid{display:gr
   }
 }
 
+
+
+/* Accessibility: make small Bengali text easier to read without changing layout */
+body{font-size:17px;line-height:1.75}
+body p{font-size:16px;line-height:1.8}
+small,.small,.muted,.cart-hint,.cart-lines,.qty-box label,.item-subtotal{font-size:14px;line-height:1.65}
+label,.field label{font-size:16px;line-height:1.6}
+input,select,textarea{font-size:16px;line-height:1.55}
+button,.btn{font-size:15px;line-height:1.5}
+nav a,.links a{font-size:15px}
+@media(max-width:540px){body{font-size:16px}body p{font-size:15px}.product p{font-size:14px}.product h3{font-size:18px}.product .btn{font-size:14px}.cart-hint,.cart-lines{font-size:14px}}
+
 </style>
 </head>
 <body>
@@ -185,7 +197,7 @@ function applySettings(s){siteSettings=s||{};
  if(/^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(green||''))document.documentElement.style.setProperty('--green',green);
  if(/^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(gold||''))document.documentElement.style.setProperty('--gold',gold);
  const price=Number(s.default_price||0);if(price>0){const hp=$('heroPrice');if(hp)hp.innerHTML='প্রতি পিসের মূল্য <strong>৳ '+bn(price)+'</strong>';if(!products.length){document.querySelectorAll('#productsGrid .product-qty').forEach(input=>{input.dataset.price=String(price);});document.querySelectorAll('#productsGrid .price').forEach(el=>{el.textContent='৳ '+bn(price)+' / পিস';});updateCart();}}
- if(Array.isArray(s.gallery_images)&&s.gallery_images.length){const grid=$('galleryGrid');grid.innerHTML='';s.gallery_images.filter(Boolean).forEach((url,index)=>{const img=document.createElement('img');img.src=url;img.alt='Mother Skin Soap গ্যালারি ছবি '+(index+1);img.loading='lazy';grid.appendChild(img);});}
+ if(Array.isArray(s.gallery_images)){const grid=$('galleryGrid');if(grid){grid.innerHTML='';s.gallery_images.filter(Boolean).forEach((url,index)=>{const img=document.createElement('img');img.src=url;img.alt='Mother Skin Soap গ্যালারি ছবি '+(index+1);img.loading='lazy';img.onerror=()=>{img.style.display='none';};grid.appendChild(img);});}}
  if(s.video_url){const id=extractYoutubeId(s.video_url);if(id){$('videoBox').innerHTML='<iframe class="video-frame" src="https://www.youtube-nocookie.com/embed/'+id+'" title="Mother Skin Soap ভিডিও" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>';}}
  setWhatsAppLinks();
 }
@@ -245,14 +257,42 @@ async function loadPublicData(){
   renderProducts([]);
  }
 }
-$('waForm').addEventListener('submit',function(e){e.preventDefault();const name=$('cName').value.trim(),phone=$('cPhone').value.trim(),address=$('cAddress').value.trim(),note=$('cNote').value.trim();const {cart,totalQty,totalPrice}=updateCart();const missing=!name?'cName':!phone?'cPhone':!address?'cAddress':'';if(missing){alert('অনুগ্রহ করে নাম, মোবাইল নম্বর ও ঠিকানা লিখুন।');$(missing).focus();return;}if(!cart.length){alert('অর্ডার করার আগে অন্তত ১টি সাবান নির্বাচন করুন।');$('products').scrollIntoView({behavior:'smooth'});return;}
+$('waForm').addEventListener('submit',async function(e){
+ e.preventDefault();
+ const form=$('waForm'),submitButton=form.querySelector('button[type="submit"]');
+ if(submitButton.disabled)return;
+ const name=$('cName').value.trim(),phone=$('cPhone').value.trim(),address=$('cAddress').value.trim(),note=$('cNote').value.trim();
+ const {cart,totalQty,totalPrice}=updateCart();
+ const missing=!name?'cName':!phone?'cPhone':!address?'cAddress':'';
+ if(missing){alert('অনুগ্রহ করে নাম, মোবাইল নম্বর ও ঠিকানা লিখুন।');$(missing).focus();return;}
+ if(!cart.length){alert('অর্ডার করার আগে অন্তত ১টি সাবান নির্বাচন করুন।');$('products').scrollIntoView({behavior:'smooth'});return;}
  const lines=cart.map(x=>'- '+x.name+': '+x.qty+' টি × ৳ '+x.price+' = ৳ '+x.subtotal);
  const message=['আসসালামু আলাইকুম, Mother Skin Soap থেকে অর্ডার করতে চাই।','নাম: '+name,'মোবাইল: '+phone,'ঠিকানা: '+address,'অর্ডারের বিবরণ:',...lines,'মোট সাবান: '+totalQty+' টি','সর্বমোট মূল্য: ৳ '+totalPrice,note?'অতিরিক্ত তথ্য: '+note:''].filter(Boolean).join('\n');
- // Open WhatsApp directly in the user gesture to avoid popup blocking; database save runs alongside it.
- window.open('https://wa.me/'+waNumber()+'?text='+encodeURIComponent(message),'_blank','noopener');
+ const whatsappUrl='https://wa.me/'+waNumber()+'?text='+encodeURIComponent(message);
  const orderPayload={customer_name:name,phone,address,product:cart.map(x=>x.name+' × '+x.qty).join(', '),quantity:totalQty,total_price:totalPrice,note:note||null};
- if(db){db.from('orders').insert(orderPayload).then(({error})=>{if(error){console.warn('Order database save failed:',error.message);$('cartHint').textContent='WhatsApp-এ অর্ডারের বার্তা খুলেছে। কিন্তু ডাটাবেজে অর্ডার সংরক্ষণ হয়নি: '+error.message;}else{$('cartHint').textContent='অর্ডারের তথ্য ডাটাবেজে সংরক্ষিত হয়েছে। WhatsApp-এ Send চাপুন।';}}).catch(err=>{$('cartHint').textContent='WhatsApp-এ বার্তা প্রস্তুত। ডাটাবেজে সংরক্ষণে সমস্যা হয়েছে: '+(err?.message||'অজানা সমস্যা');console.warn('Order save failed',err);});}else{$('cartHint').textContent='WhatsApp-এ বার্তা প্রস্তুত। তবে ডাটাবেজ সংযোগ নেই, তাই অর্ডার তালিকায় সংরক্ষণ হয়নি।';}
- });
+ // নতুন ট্যাবটি ক্লিকের সময়ই খোলা হয়, কিন্তু WhatsApp-এ যাওয়ার আগে ডাটাবেজের ফলের জন্য অপেক্ষা করা হয়।
+ let waWindow=null;
+ if(db){try{waWindow=window.open('about:blank','_blank');}catch(_){waWindow=null;}}
+ submitButton.disabled=true;
+ $('cartHint').textContent='অর্ডারের তথ্য সংরক্ষণ করা হচ্ছে…';
+ let saveMessage='';
+ try{
+  if(!db)throw new Error('Supabase সংযোগ নেই; অর্ডার ডাটাবেজে জমা হয়নি।');
+  const {error}=await db.from('orders').insert(orderPayload);
+  if(error)throw error;
+  saveMessage='অর্ডারের তথ্য ডাটাবেজে সংরক্ষিত হয়েছে। এখন WhatsApp-এ Send চাপুন।';
+ }catch(error){
+  console.warn('Order database save failed:',error);
+  saveMessage='সতর্কতা: WhatsApp বার্তা পাঠানো যাবে, কিন্তু ডাটাবেজে অর্ডার জমা হয়নি: '+(error?.message||String(error));
+ }
+ $('cartHint').textContent=saveMessage;
+ if(waWindow&&!waWindow.closed){waWindow.location.href=whatsappUrl;}
+ else{
+  const link=document.createElement('a');link.href=whatsappUrl;link.target='_blank';link.rel='noopener';link.textContent='WhatsApp বার্তা খুলুন';link.className='btn primary';link.style.marginTop='8px';
+  $('cartHint').appendChild(document.createTextNode(' '));$('cartHint').appendChild(link);
+ }
+ submitButton.disabled=false;
+ });;
 loadPublicData();
 })();
 </script>

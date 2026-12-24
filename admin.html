@@ -119,7 +119,7 @@ th,td{padding:10px;border-bottom:1px solid var(--line);text-align:left;vertical-
 
  <section class="panel" id="tab-orders"><div class="card">
   <div class="actions" style="justify-content:space-between"><h2>ক্রেতাদের অর্ডার</h2><button id="refreshOrders" class="secondary" type="button">রিফ্রেশ</button></div>
-  <div class="tablewrap"><table><thead><tr><th>তারিখ</th><th>ক্রেতা</th><th>পণ্য</th><th>পরিমাণ</th><th>মোট</th><th>অবস্থা</th></tr></thead><tbody id="ordersBody"><tr><td colspan="6">লোড হচ্ছে…</td></tr></tbody></table></div>
+  <div class="tablewrap"><table><thead><tr><th>তারিখ</th><th>ক্রেতা</th><th>পণ্য</th><th>পরিমাণ</th><th>মোট</th><th>অবস্থা</th><th>অ্যাকশন</th></tr></thead><tbody id="ordersBody"><tr><td colspan="6">লোড হচ্ছে…</td></tr></tbody></table></div>
  </div></section>
 </section>
 </main>
@@ -446,14 +446,14 @@ function orderItemsText(value) {
  return '—';
 }
 async function loadOrders() {
- $('ordersBody').innerHTML = '<tr><td colspan="6">লোড হচ্ছে…</td></tr>';
+ $('ordersBody').innerHTML = '<tr><td colspan="7">লোড হচ্ছে…</td></tr>';
  const { data, error } = await db.from('orders').select('*').order('created_at', { ascending: false }).limit(250);
  if (error) {
-  $('ordersBody').innerHTML = `<tr><td colspan="6">${esc(error.message)}</td></tr>`;
+  $('ordersBody').innerHTML = `<tr><td colspan="7">${esc(error.message)}</td></tr>`;
   return;
  }
  if (!data?.length) {
-  $('ordersBody').innerHTML = '<tr><td colspan="6">এখনো কোনো অর্ডার নেই।</td></tr>';
+  $('ordersBody').innerHTML = '<tr><td colspan="7">এখনো কোনো অর্ডার নেই।</td></tr>';
   return;
  }
  $('ordersBody').innerHTML = '';
@@ -469,7 +469,7 @@ async function loadOrders() {
    <td><select aria-label="অর্ডারের অবস্থা">
     <option>নতুন</option><option>নিশ্চিত</option><option>প্রস্তুত হচ্ছে</option>
     <option>পাঠানো হয়েছে</option><option>সম্পন্ন</option><option>বাতিল</option>
-   </select></td>`;
+   </select></td><td><button type="button" class="danger delete-order">ডিলিট</button></td>`;
   const sel = tr.querySelector('select');
   let currentStatus = o.status || 'নতুন';
   if (![...sel.options].some(x => x.value === currentStatus)) sel.add(new Option(currentStatus, currentStatus));
@@ -490,6 +490,25 @@ async function loadOrders() {
     currentStatus = newStatus;
     o.status = newStatus;
     say('অর্ডারের অবস্থা আপডেট হয়েছে।', 'success');
+   }
+  });
+  const deleteButton = tr.querySelector('.delete-order');
+  deleteButton.addEventListener('click', async () => {
+   const customer = String(o.customer_name || 'এই ক্রেতা');
+   if (!window.confirm(`আপনি কি ${customer}-এর এই অর্ডারটি স্থায়ীভাবে ডিলিট করতে চান? এই কাজ ফেরানো যাবে না।`)) return;
+   deleteButton.disabled = true;
+   try {
+    const result = await db.from('orders').delete().eq('id', o.id).select('id');
+    if (result.error) throw result.error;
+    if (!result.data?.length) throw new Error('ডিলিটের অনুমতি নেই অথবা অর্ডারটি পাওয়া যায়নি।');
+    tr.remove();
+    if (!$('ordersBody').querySelector('tr')) {
+     $('ordersBody').innerHTML = '<tr><td colspan="7">এখনো কোনো অর্ডার নেই।</td></tr>';
+    }
+    say('অর্ডারটি ডিলিট হয়েছে।', 'success');
+   } catch (deleteError) {
+    deleteButton.disabled = false;
+    say('অর্ডার ডিলিট হয়নি: ' + (deleteError.message || deleteError), 'error');
    }
   });
   $('ordersBody').appendChild(tr);

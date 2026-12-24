@@ -42,6 +42,19 @@ th,td{padding:10px;border-bottom:1px solid var(--line);text-align:left;vertical-
 .loginbox{max-width:520px;margin:35px auto}
 .badge{display:inline-block;background:#f4efe4;color:#5d4a26;padding:3px 9px;border-radius:20px;font-size:12px}
 @media(max-width:650px){.grid{grid-template-columns:1fr}.full{grid-column:auto}.card{padding:15px}.productrow{grid-template-columns:58px 1fr}.productrow img{width:58px;height:58px}.productrow .actions{grid-column:1/-1}}
+
+
+/* Accessibility: improve readability of small text on desktop and mobile */
+body{font-size:17px;line-height:1.75}
+label{font-size:16px;line-height:1.6}
+input,textarea,select{font-size:16px;line-height:1.55}
+button,.btn{font-size:16px;line-height:1.5}
+.small{font-size:14px;line-height:1.65}
+.badge{font-size:14px;line-height:1.5}
+th,td{font-size:15px;line-height:1.65}
+.msg{font-size:15px;line-height:1.7}
+@media(max-width:650px){body{font-size:16px}.card{font-size:16px}.small{font-size:14px}th,td{font-size:14px}}
+
 </style>
 </head>
 <body>
@@ -477,7 +490,11 @@ async function loadOrders() {
   sel.addEventListener('change', async () => {
    const newStatus = sel.value;
    sel.disabled = true;
-   const { data: updated, error } = await db.from('orders').update({ status: newStatus }).eq('id', o.id).select('id');
+   let updated = null, error = null;
+   try {
+    const result = await db.from('orders').update({ status: newStatus }).eq('id', o.id).select('id');
+    updated = result.data; error = result.error;
+   } catch (requestError) { error = requestError; }
    sel.disabled = false;
    if (error || !updated?.length) {
     sel.value = currentStatus;
@@ -502,7 +519,7 @@ $('logout').addEventListener('click', async () => {
   loginMessage('আপনি লগআউট করেছেন।');
  }
 });
-$('refreshOrders').addEventListener('click', () => loadOrders().catch(e => say(e.message, 'error')));
+$('refreshOrders').addEventListener('click', () => busy($('refreshOrders'), () => loadOrders().catch(e => say('অর্ডার রিফ্রেশ হয়নি: ' + (e.message || e), 'error'))));
 
 async function startAdmin() {
  loginMessage('ওয়েবসাইট প্রস্তুত হচ্ছে…');

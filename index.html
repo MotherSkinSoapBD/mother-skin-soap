@@ -113,6 +113,8 @@ button,.btn{font-size:15px;line-height:1.5}
 nav a,.links a{font-size:15px}
 @media(max-width:540px){body{font-size:16px}body p{font-size:15px}.product p{font-size:14px}.product h3{font-size:18px}.product .btn{font-size:14px}.cart-hint,.cart-lines{font-size:14px}}
 
+/* Search filter: ensure hidden product cards are actually removed from layout. */
+#productsGrid > .product[hidden]{display:none!important;}
 </style>
 <style id="mss-follow-style">
 #mss-follow-wrap{max-width:560px;margin:28px auto 18px;padding:20px 16px;text-align:center;border:1px solid #dce8dc;border-radius:18px;background:linear-gradient(135deg,#f7fbf5,#fff);box-shadow:0 8px 24px rgba(31,75,45,.07)}
@@ -260,10 +262,31 @@ function renderProducts(list){
 const FAV_KEY='mss_favorite_products_v1';
 function getFavorites(){try{const v=JSON.parse(localStorage.getItem(FAV_KEY)||'[]');return Array.isArray(v)?v.map(String):[];}catch(_){return[];}}
 function isFavorite(id){return getFavorites().includes(String(id));}
+function normalizeProductSearch(value){
+ return String(value||'').normalize('NFKC').toLocaleLowerCase()
+  .replace(/[\\u200B-\\u200D\\uFEFF]/g,'')
+  .replace(/[\\p{P}\\p{S}]+/gu,' ')
+  .replace(/\\s+/g,' ').trim();
+}
 function applyProductFilters(){
- const q=($('mss-product-search')?.value||'').trim().toLocaleLowerCase();const onlyFav=$('mss-fav-filter')?.getAttribute('aria-pressed')==='true';let shown=0;
- document.querySelectorAll('#productsGrid .product').forEach(card=>{const fav=card.querySelector('.mss-fav');const visible=(!q||card.dataset.search.includes(q))&&(!onlyFav||isFavorite(fav?.dataset.favId));card.hidden=!visible;if(visible)shown++;});
- const status=$('catalogStatus');if(status&&products.length)status.textContent=shown?'':'আপনার খোঁজের সঙ্গে মেলে এমন কোনো সাবান পাওয়া যায়নি।';
+ const q=normalizeProductSearch($('mss-product-search')?.value||'');
+ const terms=q?q.split(' ').filter(Boolean):[];
+ const onlyFav=$('mss-fav-filter')?.getAttribute('aria-pressed')==='true';
+ let shown=0;
+ document.querySelectorAll('#productsGrid .product').forEach(card=>{
+  const fav=card.querySelector('.mss-fav');
+  const haystack=normalizeProductSearch(card.dataset.search||'');
+  const textMatch=!terms.length||terms.every(term=>haystack.includes(term));
+  const visible=textMatch&&(!onlyFav||isFavorite(fav?.dataset.favId));
+  card.hidden=!visible;
+  if(visible)shown++;
+ });
+ const status=$('catalogStatus');
+ if(status&&products.length){
+  status.textContent=shown?'':(onlyFav&&!terms.length
+   ?'আপনার পছন্দের তালিকায় কোনো সাবান নেই।'
+   :'আপনার খোঁজের সঙ্গে মেলে এমন কোনো সাবান পাওয়া যায়নি।');
+ }
 }
 $('productsGrid').addEventListener('click',e=>{const b=e.target.closest('.mss-fav');if(!b)return;const id=String(b.dataset.favId);let items=getFavorites();items=items.includes(id)?items.filter(x=>x!==id):[...items,id];try{localStorage.setItem(FAV_KEY,JSON.stringify(items));}catch(_){}b.setAttribute('aria-pressed',String(items.includes(id)));b.textContent=items.includes(id)?'♥ পছন্দে আছে':'♡ পছন্দে রাখুন';applyProductFilters();});
 $('mss-product-search')?.addEventListener('input',applyProductFilters);

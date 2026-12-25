@@ -118,7 +118,7 @@ th,td{padding:10px;border-bottom:1px solid var(--line);text-align:left;vertical-
  </div></section>
 
  <section class="panel" id="tab-orders"><div class="card">
-  <div class="actions" style="justify-content:space-between"><h2>ক্রেতাদের অর্ডার</h2><button id="refreshOrders" class="secondary" type="button">রিফ্রেশ</button></div>
+  <div class="actions" style="justify-content:space-between"><h2>ক্রেতাদের অর্ডার</h2><div class="actions"><button id="exportOrders" class="secondary" type="button">CSV ডাউনলোড</button><button id="refreshOrders" class="secondary" type="button">রিফ্রেশ</button></div></div>
   <div class="tablewrap"><table><thead><tr><th>তারিখ</th><th>ক্রেতা</th><th>পণ্য</th><th>পরিমাণ</th><th>মোট</th><th>অবস্থা</th><th>অ্যাকশন</th></tr></thead><tbody id="ordersBody"><tr><td colspan="6">লোড হচ্ছে…</td></tr></tbody></table></div>
  </div></section>
 </section>
@@ -526,6 +526,19 @@ $('logout').addEventListener('click', async () => {
  }
 });
 $('refreshOrders').addEventListener('click', () => busy($('refreshOrders'), () => loadOrders().catch(e => say('অর্ডার রিফ্রেশ হয়নি: ' + (e.message || e), 'error'))));
+
+$('exportOrders').addEventListener('click', async () => {
+ const button=$('exportOrders');await busy(button,async()=>{
+  try{
+   const {data,error}=await db.from('orders').select('*').order('created_at',{ascending:false}).limit(5000);
+   if(error)throw error;if(!data?.length){say('ডাউনলোড করার মতো অর্ডার নেই।','error');return;}
+   const cols=['created_at','customer_name','phone','address','product','quantity','total_price','status','note'];
+   const csv=[cols.join(','),...data.map(row=>cols.map(k=>'"'+String(row[k]??'').replace(/"/g,'""')+'"').join(','))].join('\r\n');
+   const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='mother-skin-soap-orders.csv';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);say('অর্ডারের CSV ফাইল ডাউনলোড হয়েছে।','success');
+  }catch(e){say('অর্ডার ডাউনলোড হয়নি: '+(e.message||e),'error');}
+ });
+});
+
 
 async function startAdmin() {
  loginMessage('ওয়েবসাইট প্রস্তুত হচ্ছে…');

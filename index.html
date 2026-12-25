@@ -119,6 +119,20 @@ nav a,.links a{font-size:15px}
 #mss-follow-wrap h3{margin:0 0 6px;color:#244b32;font-size:21px}#mss-follow-wrap p{margin:0 0 13px;color:#607064;font-size:14px}
 #mss-follow-button{border:0;border-radius:999px;padding:11px 27px;background:#28623e;color:white;font-weight:700;font-size:16px;cursor:pointer;min-width:150px}#mss-follow-button[disabled]{opacity:.65;cursor:wait}#mss-follow-count{display:block;margin-top:11px;color:#244b32;font-weight:700;font-size:18px}#mss-follow-message{display:block;margin-top:6px;color:#647568;font-size:12px;min-height:18px}
 </style>
+
+<style id="mss-phase1-upgrades">
+.mss-product-tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:center;margin:0 auto 18px;max-width:760px}
+#mss-product-search{flex:1 1 240px;min-width:0;padding:12px 14px;border:1px solid #d9dfd6;border-radius:12px;font:inherit;background:#fff}
+.mss-fav-filter{border:1px solid #314b38;border-radius:999px;padding:10px 16px;background:#fff;color:#314b38;font-weight:700;cursor:pointer}
+.mss-fav-filter[aria-pressed="true"]{background:#314b38;color:#fff}
+.mss-product-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.mss-fav{border:1px solid #d9dfd6;background:#fff;color:#314b38;border-radius:999px;padding:8px 12px;cursor:pointer;font-size:14px}
+.mss-fav[aria-pressed="true"]{background:#fff1f1;color:#b42336;border-color:#f2c7ce}
+.mss-image-zoom{cursor:zoom-in}
+#mss-image-viewer{position:fixed;inset:0;background:rgba(0,0,0,.86);z-index:99999;display:none;align-items:center;justify-content:center;padding:18px}
+#mss-image-viewer.open{display:flex}#mss-image-viewer img{max-width:96vw;max-height:88vh;object-fit:contain;border-radius:12px}#mss-image-viewer button{position:absolute;top:14px;right:14px;border:0;border-radius:50%;width:42px;height:42px;background:#fff;color:#222;font-size:25px}
+@media(max-width:540px){.mss-product-tools{align-items:stretch}.mss-fav-filter{width:100%}}
+</style>
 </head>
 <body>
 <header>
@@ -145,6 +159,7 @@ nav a,.links a{font-size:15px}
  <div class="feature"><div class="ico">♡</div><h3>ক্রেতা সহায়তা</h3><p>অর্ডার ও পণ্য সম্পর্কে WhatsApp-এ যোগাযোগ করুন।</p></div>
 </div></div></section>
 <section class="section soft" id="products"><div class="wrap"><div class="heading"><div class="eyebrow">Our Products</div><h2>আমাদের হ্যান্ডমেড সাবান</h2><p>অ্যাডমিন প্যানেল থেকে প্রকাশিত পণ্য, সঠিক দাম ও বিবরণ এখানে দেখানো হবে।</p></div>
+<div class="mss-product-tools"><input id="mss-product-search" type="search" placeholder="সাবানের নাম দিয়ে খুঁজুন…" aria-label="সাবান খুঁজুন"><button id="mss-fav-filter" class="mss-fav-filter" type="button" aria-pressed="false">♡ পছন্দের পণ্য</button></div>
 <p id="catalogStatus" class="cart-hint" role="status" aria-live="polite">পণ্য লোড হচ্ছে…</p>
 <div class="products" id="productsGrid"></div>
 
@@ -172,6 +187,7 @@ nav a,.links a{font-size:15px}
 </form></div></section>
 <section class="section" id="contact"><div class="wrap"><div class="cta"><div><h2>আপনার পছন্দের সাবান সম্পর্কে জানুন</h2><p>অর্ডার, মূল্য ও পণ্যের প্রাপ্যতা জানতে WhatsApp-এ যোগাযোগ করুন।</p></div><a class="btn contactWhatsApp" href="https://wa.me/8801319859535" target="_blank" rel="noopener">WhatsApp: 01319859535</a></div></div></section>
 </main>
+<div id="mss-image-viewer" role="dialog" aria-modal="true" aria-label="বড় ছবি দেখতে" tabindex="-1"><button type="button" aria-label="বন্ধ করুন">×</button><img alt="বড় করে দেখা ছবি"></div>
 <section id="mss-follow-wrap" aria-label="ওয়েবসাইট ফলো">
   <h3>আমাদের সঙ্গে থাকুন</h3>
   <p>Mother Skin Soap-এর নতুন খবর পেতে আমাদের ফলো করুন।</p>
@@ -209,7 +225,7 @@ function applySettings(s){siteSettings=s||{};
  if(/^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(green||''))document.documentElement.style.setProperty('--green',green);
  if(/^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(gold||''))document.documentElement.style.setProperty('--gold',gold);
  const price=Number(s.default_price||0);if(price>0){const hp=$('heroPrice');if(hp)hp.innerHTML='প্রতি পিসের মূল্য <strong>৳ '+bn(price)+'</strong>';if(!products.length){document.querySelectorAll('#productsGrid .product-qty').forEach(input=>{input.dataset.price=String(price);});document.querySelectorAll('#productsGrid .price').forEach(el=>{el.textContent='৳ '+bn(price)+' / পিস';});updateCart();}}
- if(Array.isArray(s.gallery_images)){const grid=$('galleryGrid');if(grid){grid.innerHTML='';s.gallery_images.filter(Boolean).forEach((url,index)=>{const img=document.createElement('img');img.src=url;img.alt='Mother Skin Soap গ্যালারি ছবি '+(index+1);img.loading='lazy';img.onerror=()=>{img.style.display='none';};grid.appendChild(img);});}}
+ if(Array.isArray(s.gallery_images)&&s.gallery_images.filter(Boolean).length){const grid=$('galleryGrid');if(grid){grid.innerHTML='';s.gallery_images.filter(Boolean).forEach((url,index)=>{const img=document.createElement('img');img.src=url;img.alt='Mother Skin Soap গ্যালারি ছবি '+(index+1);img.loading='lazy';img.onerror=()=>{img.style.display='none';};grid.appendChild(img);});}}
  if(s.video_url){const id=extractYoutubeId(s.video_url);if(id){$('videoBox').innerHTML='<iframe class="video-frame" src="https://www.youtube-nocookie.com/embed/'+id+'" title="Mother Skin Soap ভিডিও" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>';}}
  setWhatsAppLinks();
 }
@@ -220,9 +236,9 @@ function renderProducts(list){
  grid.innerHTML='';
  const status=$('catalogStatus');if(status)status.textContent=products.length?'': 'এখনো কোনো পণ্য প্রকাশ করা হয়নি। অনুগ্রহ করে পরে আবার দেখুন।';
  if(!products.length){bindCart();updateCart();return;}
- list.forEach((p,index)=>{
-  const card=document.createElement('article');card.className='product';
-  const img=document.createElement('img');img.src=p.image_url||'';img.alt=p.name||'Mother Skin Soap';img.loading='lazy';img.onerror=()=>{img.style.display='none';};
+ products.forEach((p,index)=>{
+  const card=document.createElement('article');card.className='product';card.dataset.search=(String(p.name||'')+' '+String(p.description||'')).toLocaleLowerCase();
+  const img=document.createElement('img');img.src=p.image_url||'';img.alt=p.name||'Mother Skin Soap';img.loading='lazy';img.classList.add('mss-image-zoom');img.onerror=()=>{img.style.display='none';};
   const info=document.createElement('div');info.className='product-info';
   const tag=document.createElement('span');tag.className='tag';tag.textContent='হ্যান্ডমেড সাবান';
   const h=document.createElement('h3');h.textContent=p.name||'সাবান';
@@ -233,11 +249,30 @@ function renderProducts(list){
   const input=document.createElement('input');input.id=label.htmlFor;input.className='product-qty';input.type='number';input.min='0';input.max='99';input.value='0';input.inputMode='numeric';input.dataset.productId=String(p.id??index);input.dataset.name=p.name||'সাবান';input.dataset.price=String(Number(p.price)||0);input.setAttribute('aria-label',(p.name||'সাবান')+' এর পরিমাণ');
   qtyBox.append(label,input);
   const subtotal=document.createElement('p');subtotal.className='item-subtotal';subtotal.id='subtotal-'+input.dataset.productId;subtotal.textContent='এই পণ্যের মোট: ৳ ০';
+  const actions=document.createElement('div');actions.className='mss-product-actions';
+  const fav=document.createElement('button');fav.type='button';fav.className='mss-fav';fav.dataset.favId=String(p.id??p.name??index);fav.textContent='♡ পছন্দে রাখুন';fav.setAttribute('aria-pressed',String(isFavorite(fav.dataset.favId)));
+  if(isFavorite(fav.dataset.favId)){fav.textContent='♥ পছন্দে আছে';fav.setAttribute('aria-pressed','true');}
   const link=document.createElement('a');link.className='btn primary order-link';link.href='#order';link.dataset.productId=input.dataset.productId;link.textContent='অর্ডার / বিস্তারিত';
-  info.append(tag,h,desc,price,qtyBox,subtotal,link);card.append(img,info);grid.appendChild(card);
+  actions.append(fav,link);info.append(tag,h,desc,price,qtyBox,subtotal,actions);card.append(img,info);grid.appendChild(card);
  });
- bindCart();
+ bindCart();applyProductFilters();
 }
+const FAV_KEY='mss_favorite_products_v1';
+function getFavorites(){try{const v=JSON.parse(localStorage.getItem(FAV_KEY)||'[]');return Array.isArray(v)?v.map(String):[];}catch(_){return[];}}
+function isFavorite(id){return getFavorites().includes(String(id));}
+function applyProductFilters(){
+ const q=($('mss-product-search')?.value||'').trim().toLocaleLowerCase();const onlyFav=$('mss-fav-filter')?.getAttribute('aria-pressed')==='true';let shown=0;
+ document.querySelectorAll('#productsGrid .product').forEach(card=>{const fav=card.querySelector('.mss-fav');const visible=(!q||card.dataset.search.includes(q))&&(!onlyFav||isFavorite(fav?.dataset.favId));card.hidden=!visible;if(visible)shown++;});
+ const status=$('catalogStatus');if(status&&products.length)status.textContent=shown?'':'আপনার খোঁজের সঙ্গে মেলে এমন কোনো সাবান পাওয়া যায়নি।';
+}
+$('productsGrid').addEventListener('click',e=>{const b=e.target.closest('.mss-fav');if(!b)return;const id=String(b.dataset.favId);let items=getFavorites();items=items.includes(id)?items.filter(x=>x!==id):[...items,id];try{localStorage.setItem(FAV_KEY,JSON.stringify(items));}catch(_){}b.setAttribute('aria-pressed',String(items.includes(id)));b.textContent=items.includes(id)?'♥ পছন্দে আছে':'♡ পছন্দে রাখুন';applyProductFilters();});
+$('mss-product-search')?.addEventListener('input',applyProductFilters);
+$('mss-fav-filter')?.addEventListener('click',e=>{const b=e.currentTarget;const active=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(active));applyProductFilters();});
+const imageViewer=$('mss-image-viewer');
+imageViewer?.addEventListener('click',e=>{if(e.target===imageViewer||e.target.tagName==='BUTTON'){imageViewer.classList.remove('open');}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')imageViewer?.classList.remove('open');});
+$('productsGrid').addEventListener('click',e=>{const img=e.target.closest('img.mss-image-zoom');if(!img||!img.src)return;const big=imageViewer.querySelector('img');big.src=img.src;big.alt=img.alt;imageViewer.classList.add('open');});
+
 function qtyInputs(){return [...document.querySelectorAll('.product-qty')];}
 function getCart(){return qtyInputs().map(input=>{const qty=Math.max(0,Math.min(99,parseInt(input.value,10)||0));const price=Math.max(0,Number(input.dataset.price)||0);return {id:input.dataset.productId,name:input.dataset.name,qty,price,subtotal:qty*price};}).filter(x=>x.qty>0);}
 function updateCart(){let totalQty=0,totalPrice=0;qtyInputs().forEach((input,index)=>{let qty=Math.max(0,Math.min(99,parseInt(input.value,10)||0));if(input.value!==String(qty)&&(input.value!==''||document.activeElement!==input))input.value=qty;const price=Math.max(0,Number(input.dataset.price)||0),subtotal=qty*price;totalQty+=qty;totalPrice+=subtotal;const output=document.getElementById('subtotal-'+input.dataset.productId)||document.getElementById('subtotal'+(index+1));if(output)output.textContent='এই পণ্যের মোট: ৳ '+bn(subtotal);});const cart=getCart();$('cartLines').textContent=cart.length?cart.map(x=>x.name+' — '+bn(x.qty)+' টি × ৳ '+bn(x.price)+' = ৳ '+bn(x.subtotal)).join('\n'):'এখনো কোনো সাবান নির্বাচন করা হয়নি। সাবানের কার্ডে পরিমাণ দিন।';$('orderTotal').textContent='৳ '+bn(totalPrice);return {cart,totalQty,totalPrice};}
@@ -249,29 +284,16 @@ function initFallbackCart(){
 }
 async function loadSupabase(){if(window.supabase?.createClient)return true;for(const url of ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2','https://unpkg.com/@supabase/supabase-js@2']){try{await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=url;s.async=true;s.onload=resolve;s.onerror=reject;document.head.appendChild(s);});if(window.supabase?.createClient)return true;}catch(e){console.warn('Supabase client load failed',e);}}return false;}
 async function loadPublicData(){
- const grid=$('productsGrid'),status=$('catalogStatus');
- if(status)status.textContent='পণ্য লোড হচ্ছে…';
+ const status=$('catalogStatus');if(status)status.textContent='পণ্য লোড হচ্ছে…';
  const loaded=await loadSupabase();
- if(!loaded){if(status)status.textContent='সার্ভারের সঙ্গে সংযোগ করা যায়নি। ইন্টারনেট পরীক্ষা করে আবার রিফ্রেশ করুন।';renderProducts([]);return;}
- try{
-  db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});supabaseReady=true;
-  // Follow status loads independently; a slow product/settings query must not leave Follow spinning.
-  initMssFollow();
-  const dataRequest=Promise.all([
-   db.from('site_settings').select('*').eq('id',1).maybeSingle(),
-   db.from('products').select('id,name,description,price,image_url,active,sort_order').eq('active',true).order('sort_order',{ascending:true})
-  ]);
-  const timeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error('Supabase থেকে পণ্যের তথ্য আসতে দেরি হচ্ছে। products/site_settings টেবিল ও ইন্টারনেট সংযোগ পরীক্ষা করুন।')),15000));
-  const [settingsResult,productsResult]=await Promise.race([dataRequest,timeout]);
-  if(settingsResult.error)throw new Error('সাইটের সেটিংস লোড হয়নি: '+settingsResult.error.message);
-  if(settingsResult.data)applySettings(settingsResult.data);
-  if(productsResult.error)throw new Error('পণ্য লোড হয়নি: '+productsResult.error.message);
-  renderProducts(productsResult.data||[]);
- }catch(error){
-  console.error('Public data load failed:',error);
-  if(status)status.textContent=(error.message||'তথ্য লোড হয়নি')+' — আবার চেষ্টা করতে পেজ রিফ্রেশ করুন।';
-  renderProducts([]);
- }
+ if(!loaded){if(status)status.textContent='সার্ভারের সঙ্গে সংযোগ করা যায়নি। ইন্টারনেট পরীক্ষা করে আবার রিফ্রেশ করুন।';return;}
+ db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});supabaseReady=true;
+ initMssFollow();
+ const timeoutMs=15000;
+ const withTimeout=(promise,label)=>Promise.race([promise,new Promise((_,reject)=>setTimeout(()=>reject(new Error(label+' লোড হতে সময় লাগছে।')),timeoutMs))]);
+ const settingsPromise=withTimeout(db.from('site_settings').select('*').eq('id',1).maybeSingle(),'সাইটের সেটিংস').then(({data,error})=>{if(error)throw error;if(data)applySettings(data);}).catch(error=>{console.warn('Settings unavailable:',error);const hint=$('cartHint');if(hint)hint.textContent='কিছু সাইট সেটিংস লোড হয়নি; পণ্য ও অর্ডার চালু রাখার চেষ্টা করা হচ্ছে।';});
+ const productsPromise=withTimeout(db.from('products').select('id,name,description,price,image_url,active,sort_order').eq('active',true).order('sort_order',{ascending:true}),'পণ্য').then(({data,error})=>{if(error)throw error;renderProducts(data||[]);}).catch(error=>{console.error('Products load failed:',error);if(status)status.textContent='পণ্য লোড হয়নি: '+(error.message||'Supabase products টেবিল/অনুমতি পরীক্ষা করুন।');renderProducts([]);});
+ await Promise.allSettled([settingsPromise,productsPromise]);
 }
 $('waForm').addEventListener('submit',async function(e){
  e.preventDefault();

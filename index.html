@@ -133,6 +133,11 @@ nav a,.links a{font-size:15px}
 #mss-image-viewer.open{display:flex}#mss-image-viewer img{max-width:96vw;max-height:88vh;object-fit:contain;border-radius:12px}#mss-image-viewer button{position:absolute;top:14px;right:14px;border:0;border-radius:50%;width:42px;height:42px;background:#fff;color:#222;font-size:25px}
 @media(max-width:540px){.mss-product-tools{align-items:stretch}.mss-fav-filter{width:100%}}
 </style>
+<style id="mss-search-visibility-fix">
+/* Keep filtered product cards hidden even when responsive layout rules set display:flex!important. */
+#productsGrid.products > .product[hidden],
+#productsGrid.products > .product[aria-hidden="true"] { display: none !important; }
+</style>
 </head>
 <body>
 <header>

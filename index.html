@@ -351,11 +351,19 @@ $('waForm').addEventListener('submit',async function(e){
   const lines=summary.cart.map(x=>'- '+x.name+': '+x.qty+' টি × ৳ '+x.price+' = ৳ '+x.subtotal);
   const message=['আসসালামু আলাইকুম, Mother Skin Soap থেকে অর্ডার করতে চাই।','নাম: '+name,'মোবাইল: '+phone,'ঠিকানা: '+address,'অর্ডারের বিবরণ:',...lines,'মোট সাবান: '+summary.totalQty+' টি','পণ্যের মূল্য: ৳ '+summary.totalPrice,'ডেলিভারি এলাকা: '+summary.deliveryArea,'ডেলিভারি চার্জ: ৳ '+summary.deliveryFee,'সর্বমোট মূল্য: ৳ '+summary.grandTotal,'পেমেন্ট: ক্যাশ অন ডেলিভারি (পণ্য হাতে পেয়ে নগদ পরিশোধ)',note?'অতিরিক্ত তথ্য: '+note:''].filter(Boolean).join('\n');
   const whatsappUrl='https://wa.me/'+waNumber()+'?text='+encodeURIComponent(message);
-  const orderPayload={customer_name:name,phone,address,product:summary.cart.map(x=>x.name+' × '+x.qty).join(', '),quantity:summary.totalQty,total_price:summary.grandTotal,note:['ডেলিভারি এলাকা: '+summary.deliveryArea,'ডেলিভারি চার্জ: ৳ '+summary.deliveryFee,'পণ্যের মূল্য: ৳ '+summary.totalPrice,'পেমেন্ট: ক্যাশ অন ডেলিভারি',note].filter(Boolean).join(' | ')};
   try{waWindow=window.open('about:blank','_blank');}catch(_){waWindow=null;}
-  const {error}=await db.from('orders').insert(orderPayload);
+  // সার্ভার-সাইড transaction একই সঙ্গে স্টক যাচাই, স্টক কমানো ও অর্ডার সংরক্ষণ করে।
+  const {data:orderResult,error}=await db.rpc('place_mother_skin_order',{
+   p_customer_name:name,
+   p_phone:phone,
+   p_address:address,
+   p_delivery_area:summary.deliveryArea,
+   p_items:summary.cart.map(x=>({id:x.id,quantity:x.qty})),
+   p_note:note||null
+  });
   if(error)throw new Error('অর্ডার ডাটাবেজে সংরক্ষণ হয়নি: '+error.message);
-  $('cartHint').textContent='অর্ডারের তথ্য ডাটাবেজে সংরক্ষিত হয়েছে। WhatsApp-এ বার্তাটি দেখে Send চাপুন।';
+  if(!orderResult)throw new Error('সার্ভার অর্ডার নিশ্চিত করেনি। অনুগ্রহ করে আবার চেষ্টা করুন।');
+  $('cartHint').textContent='অর্ডার সংরক্ষিত হয়েছে এবং স্টক আপডেট হয়েছে। WhatsApp-এ বার্তাটি দেখে Send চাপুন।';
   if(waWindow&&!waWindow.closed){waWindow.location.href=whatsappUrl;}
   else{const link=document.createElement('a');link.href=whatsappUrl;link.target='_blank';link.rel='noopener';link.textContent='WhatsApp বার্তা খুলুন';link.className='btn primary';link.style.marginTop='8px';$('cartHint').appendChild(document.createTextNode(' '));$('cartHint').appendChild(link);}
  }catch(error){

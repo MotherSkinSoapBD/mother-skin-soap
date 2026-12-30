@@ -41,6 +41,8 @@ th,td{padding:10px;border-bottom:1px solid var(--line);text-align:left;vertical-
 .actions{display:flex;gap:8px;flex-wrap:wrap}
 .loginbox{max-width:520px;margin:35px auto}
 .badge{display:inline-block;background:#f4efe4;color:#5d4a26;padding:3px 9px;border-radius:20px;font-size:12px}
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}.metric{padding:13px;border:1px solid var(--line);border-radius:12px;background:#fbfaf7}.metric strong{display:block;font-size:20px;color:var(--g)}.metric span{font-size:12px;color:#667066}.order-tools{display:grid;grid-template-columns:2fr 1fr;gap:10px;margin:12px 0}.stock-warning{display:inline-block;margin-top:4px;padding:2px 8px;border-radius:20px;background:#fff0e8;color:#963d19;font-size:12px;font-weight:700}
+@media(max-width:650px){.metrics{grid-template-columns:1fr 1fr}.order-tools{grid-template-columns:1fr}}
 @media(max-width:650px){.grid{grid-template-columns:1fr}.full{grid-column:auto}.card{padding:15px}.productrow{grid-template-columns:58px 1fr}.productrow img{width:58px;height:58px}.productrow .actions{grid-column:1/-1}}
 </style>
 </head>
@@ -120,6 +122,9 @@ th,td{padding:10px;border-bottom:1px solid var(--line);text-align:left;vertical-
 
  <section class="panel" id="tab-orders"><div class="card">
   <div class="actions" style="justify-content:space-between"><h2>ক্রেতাদের অর্ডার</h2><div class="actions"><button id="exportOrders" class="secondary" type="button">CSV ডাউনলোড</button><button id="refreshOrders" class="secondary" type="button">রিফ্রেশ</button></div></div>
+  <div class="metrics" id="orderMetrics"><div class="metric"><strong id="metricOrders">—</strong><span>লোড করা অর্ডার</span></div><div class="metric"><strong id="metricPending">—</strong><span>নতুন অর্ডার</span></div><div class="metric"><strong id="metricRevenue">—</strong><span>লোড করা অর্ডারের মোট অঙ্ক</span></div></div>
+  <div class="order-tools"><input id="orderSearch" type="search" placeholder="নাম, ফোন, ঠিকানা বা পণ্য দিয়ে খুঁজুন…" aria-label="অর্ডার খুঁজুন"><select id="orderStatusFilter" aria-label="অর্ডারের অবস্থা অনুযায়ী ফিল্টার"><option value="">সব অর্ডার</option><option>নতুন</option><option>নিশ্চিত</option><option>প্রস্তুত হচ্ছে</option><option>পাঠানো হয়েছে</option><option>সম্পন্ন</option><option>বাতিল</option></select></div>
+  <p class="small" id="orderFilterInfo" aria-live="polite">সর্বশেষ ২৫০টি অর্ডার লোড করা হয়।</p>
   <div class="tablewrap"><table><thead><tr><th>তারিখ</th><th>ক্রেতা</th><th>পণ্য</th><th>পরিমাণ</th><th>মোট</th><th>অবস্থা</th><th>অ্যাকশন</th></tr></thead><tbody id="ordersBody"><tr><td colspan="7">লোড হচ্ছে…</td></tr></tbody></table></div>
  </div></section>
 </section>
@@ -138,6 +143,7 @@ const $ = id => document.getElementById(id);
 let db = null;
 let authListenerRegistered = false;
 let activeUserId = null;
+let loadedOrders = [];
 const BLANK_IMG = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 const IMAGE_TYPES = { 'image/jpeg':'jpg', 'image/png':'png', 'image/webp':'webp', 'image/gif':'gif' };
 
@@ -404,7 +410,7 @@ async function loadProducts() {
  if (error) { $('productList').textContent = 'পণ্য লোড হয়নি: ' + error.message; return; }
  $('productList').innerHTML = (data || []).map(p => `<div class="productrow">
   <img src="${esc(p.image_url || BLANK_IMG)}" alt="">
-  <div><strong>${esc(p.name)}</strong><div>৳ ${Number(p.price || 0).toLocaleString('en-BD')} · স্টক: ${Number(p.stock ?? 0).toLocaleString('en-BD')} পিস · ${p.active ? 'প্রকাশিত' : 'লুকানো'}</div><div class="small">${esc(p.description)}</div></div>
+  <div><strong>${esc(p.name)}</strong><div>৳ ${Number(p.price || 0).toLocaleString('en-BD')} · স্টক: ${Number(p.stock ?? 0).toLocaleString('en-BD')} পিস · ${p.active ? 'প্রকাশিত' : 'লুকানো'}</div>${Number(p.stock ?? 0) <= 5 ? `<span class="stock-warning">${Number(p.stock ?? 0) === 0 ? 'স্টক শেষ' : 'স্টক কম — পুনরায় স্টক দিন'}</span>` : ''}<div class="small">${esc(p.description)}</div></div>
   <div class="actions"><button class="secondary" data-edit="${esc(p.id)}" type="button">এডিট</button><button class="danger" data-delete="${esc(p.id)}" type="button">মুছুন</button></div>
  </div>`).join('') || 'এখনো কোনো পণ্য যোগ করা হয়নি।';
  $('productList').querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => editProduct(data.find(p => String(p.id) === b.dataset.edit))));
@@ -473,6 +479,21 @@ async function deleteOrder(id) {
   say('অর্ডার মুছতে সমস্যা: ' + (error?.message || error), 'error');
  }
 }
+function applyOrderFilters() {
+ const query = String($('orderSearch')?.value || '').trim().toLocaleLowerCase('bn-BD');
+ const status = $('orderStatusFilter')?.value || '';
+ let visible = 0;
+ document.querySelectorAll('#ordersBody tr[data-order-row]').forEach(row => {
+  const matches = (!query || row.dataset.search.includes(query)) && (!status || row.dataset.status === status);
+  row.hidden = !matches;
+  if (matches) visible++;
+ });
+ const info = $('orderFilterInfo');
+ if (info) info.textContent = `${visible.toLocaleString('bn-BD')}টি অর্ডার দেখানো হচ্ছে · সর্বশেষ ${loadedOrders.length.toLocaleString('bn-BD')}টি অর্ডার লোড করা হয়েছে।`;
+}
+$('orderSearch')?.addEventListener('input', applyOrderFilters);
+$('orderStatusFilter')?.addEventListener('change', applyOrderFilters);
+
 async function loadOrders() {
  $('ordersBody').innerHTML = '<tr><td colspan="7">লোড হচ্ছে…</td></tr>';
  const { data, error } = await db.from('orders').select('*').order('created_at', { ascending: false }).limit(250);
@@ -480,8 +501,13 @@ async function loadOrders() {
   $('ordersBody').innerHTML = `<tr><td colspan="7">${esc(error.message)}</td></tr>`;
   return;
  }
+ loadedOrders = data || [];
+ $('metricOrders').textContent = loadedOrders.length.toLocaleString('bn-BD');
+ $('metricPending').textContent = loadedOrders.filter(o => (o.status || 'নতুন') === 'নতুন').length.toLocaleString('bn-BD');
+ $('metricRevenue').textContent = '৳ ' + loadedOrders.reduce((sum, o) => sum + (Number(o.total_amount ?? o.total_price) || 0), 0).toLocaleString('en-BD');
  if (!data?.length) {
   $('ordersBody').innerHTML = '<tr><td colspan="7">এখনো কোনো অর্ডার নেই।</td></tr>';
+  applyOrderFilters();
   return;
  }
  $('ordersBody').innerHTML = '';
@@ -493,6 +519,9 @@ async function loadOrders() {
   const amount = Number(o.total_amount ?? o.total_price ?? 0);
   const itemSource = o.order_items && (Array.isArray(o.order_items) ? o.order_items.length : true)
    ? o.order_items : o.product;
+  tr.dataset.orderRow = '1';
+  tr.dataset.search = [o.customer_name, o.phone, o.address, orderItemsText(itemSource), o.note].join(' ').toLocaleLowerCase('bn-BD');
+  tr.dataset.status = o.status || 'নতুন';
   tr.innerHTML = `<td>${esc(date)}</td>
    <td><b>${esc(o.customer_name || '—')}</b><br>${esc(o.phone || '—')}<br>${esc(o.address || '—')}</td>
    <td>${esc(orderItemsText(itemSource))}<br>${esc(o.note || '')}</td>
@@ -522,12 +551,16 @@ async function loadOrders() {
    } else {
     currentStatus = newStatus;
     o.status = newStatus;
+    tr.dataset.status = newStatus;
+    $('metricPending').textContent = loadedOrders.filter(item => (item.status || 'নতুন') === 'নতুন').length.toLocaleString('bn-BD');
+    applyOrderFilters();
     say('অর্ডারের অবস্থা আপডেট হয়েছে।', 'success');
    }
   });
   tr.querySelector('[data-order-delete]').addEventListener('click', () => deleteOrder(o.id));
   $('ordersBody').appendChild(tr);
  });
+ applyOrderFilters();
 }
 
 $('logout').addEventListener('click', async () => {

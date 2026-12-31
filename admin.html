@@ -44,6 +44,15 @@ th,td{padding:10px;border-bottom:1px solid var(--line);text-align:left;vertical-
 .metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}.metric{padding:13px;border:1px solid var(--line);border-radius:12px;background:#fbfaf7}.metric strong{display:block;font-size:20px;color:var(--g)}.metric span{font-size:12px;color:#667066}.order-tools{display:grid;grid-template-columns:2fr 1fr;gap:10px;margin:12px 0}.stock-warning{display:inline-block;margin-top:4px;padding:2px 8px;border-radius:20px;background:#fff0e8;color:#963d19;font-size:12px;font-weight:700}
 @media(max-width:650px){.metrics{grid-template-columns:1fr 1fr}.order-tools{grid-template-columns:1fr}}
 @media(max-width:650px){.grid{grid-template-columns:1fr}.full{grid-column:auto}.card{padding:15px}.productrow{grid-template-columns:58px 1fr}.productrow img{width:58px;height:58px}.productrow .actions{grid-column:1/-1}}
+
+.mss-stars{color:#b89555;letter-spacing:2px;font-size:18px}
+.review-admin-list{display:grid;gap:12px}
+.review-admin-item{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fff}
+.review-admin-item .review-meta{color:#68736a;font-size:13px;margin:5px 0}
+.review-admin-item p{white-space:pre-wrap;overflow-wrap:anywhere}
+.review-admin-item .actions{margin-top:10px}
+.review-admin-item select{padding:9px;border:1px solid var(--line);border-radius:8px}
+
 </style>
 </head>
 <body>
@@ -77,6 +86,7 @@ th,td{padding:10px;border-bottom:1px solid var(--line);text-align:left;vertical-
   <button data-tab="products" type="button">পণ্য পরিচালনা</button>
   <button data-tab="gallery" type="button">ছবি ও ভিডিও</button>
   <button data-tab="orders" type="button">অর্ডার</button>
+  <button data-tab="reviews" type="button">রিভিউ</button>
  </nav>
  <section class="panel active" id="tab-settings"><div class="card">
   <h2>হোমপেজ ও যোগাযোগ</h2>
@@ -126,6 +136,12 @@ th,td{padding:10px;border-bottom:1px solid var(--line);text-align:left;vertical-
   <div class="order-tools"><input id="orderSearch" type="search" placeholder="নাম, ফোন, ঠিকানা বা পণ্য দিয়ে খুঁজুন…" aria-label="অর্ডার খুঁজুন"><select id="orderStatusFilter" aria-label="অর্ডারের অবস্থা অনুযায়ী ফিল্টার"><option value="">সব অর্ডার</option><option>নতুন</option><option>নিশ্চিত</option><option>প্রস্তুত হচ্ছে</option><option>পাঠানো হয়েছে</option><option>সম্পন্ন</option><option>বাতিল</option></select></div>
   <p class="small" id="orderFilterInfo" aria-live="polite">সর্বশেষ ২৫০টি অর্ডার লোড করা হয়।</p>
   <div class="tablewrap"><table><thead><tr><th>তারিখ</th><th>ক্রেতা</th><th>পণ্য</th><th>পরিমাণ</th><th>মোট</th><th>অবস্থা</th><th>অ্যাকশন</th></tr></thead><tbody id="ordersBody"><tr><td colspan="7">লোড হচ্ছে…</td></tr></tbody></table></div>
+ </div></section>
+ <section class="panel" id="tab-reviews"><div class="card">
+  <div class="actions" style="justify-content:space-between"><h2>ক্রেতাদের রিভিউ ও রেটিং</h2><button class="secondary" id="refreshReviews" type="button">রিফ্রেশ</button></div>
+  <p class="small">নতুন রিভিউ Pending অবস্থায় থাকবে। অনুমোদন করলে পাবলিক ওয়েবসাইটে দেখা যাবে।</p>
+  <div class="order-tools"><select id="reviewStatusFilter" aria-label="রিভিউ অবস্থা"><option value="">সব রিভিউ</option><option value="pending">অনুমোদনের অপেক্ষায়</option><option value="approved">অনুমোদিত</option><option value="rejected">প্রত্যাখ্যাত</option></select></div>
+  <div id="reviewAdminList" class="review-admin-list">রিভিউ লোড হচ্ছে…</div>
  </div></section>
 </section>
 </main>
@@ -232,7 +248,7 @@ async function ensureAdmin(session) {
   $('loginCard').classList.add('hidden');
   $('dashboard').classList.remove('hidden');
   $('signedIn').textContent = 'লগইন: ' + ADMIN_EMAIL;
-  const results = await Promise.allSettled([loadSettings(), loadProducts(), loadOrders()]);
+  const results = await Promise.allSettled([loadSettings(), loadProducts(), loadOrders(), loadReviews()]);
   const failed = results.find(r => r.status === 'rejected');
   if (failed) say('কিছু তথ্য লোড হয়নি: ' + (failed.reason?.message || failed.reason), 'error');
  } else {
@@ -602,6 +618,60 @@ $('exportOrders').addEventListener('click', async () => {
  });
 });
 
+
+
+let loadedReviews = [];
+async function loadReviews() {
+ const box=$('reviewAdminList');
+ if(!box)return;
+ box.textContent='রিভিউ লোড হচ্ছে…';
+ const {data,error}=await db.from('product_reviews').select('*').order('created_at',{ascending:false}).limit(500);
+ if(error){box.textContent='রিভিউ লোড হয়নি: '+error.message;return;}
+ loadedReviews=data||[];
+ renderReviewAdminList();
+}
+function renderReviewAdminList(){
+ const box=$('reviewAdminList');if(!box)return;
+ const filter=$('reviewStatusFilter')?.value||'';
+ const rows=loadedReviews.filter(r=>!filter||r.status===filter);
+ if(!rows.length){box.textContent=filter?'এই অবস্থায় কোনো রিভিউ নেই।':'এখনো কোনো রিভিউ জমা পড়েনি।';return;}
+ box.innerHTML='';
+ rows.forEach(r=>{
+  const item=document.createElement('article');item.className='review-admin-item';
+  const title=document.createElement('strong');title.textContent=r.product_name||'পণ্য';
+  const meta=document.createElement('div');meta.className='review-meta';
+  const dt=r.created_at?new Date(r.created_at):null;
+  meta.textContent=(r.customer_name||'নাম নেই')+' • '+(dt&&!Number.isNaN(dt.getTime())?dt.toLocaleString('bn-BD'):'তারিখ নেই')+' • '+({pending:'অনুমোদনের অপেক্ষায়',approved:'অনুমোদিত',rejected:'প্রত্যাখ্যাত'}[r.status]||r.status||'অজানা');
+  const stars=document.createElement('div');stars.className='mss-stars';const n=Math.max(0,Math.min(5,Number(r.rating)||0));stars.textContent='★'.repeat(n)+'☆'.repeat(5-n);
+  const body=document.createElement('p');body.textContent=r.review_text||'';
+  const actions=document.createElement('div');actions.className='actions';
+  const approve=document.createElement('button');approve.type='button';approve.textContent='অনুমোদন';approve.disabled=r.status==='approved';
+  const reject=document.createElement('button');reject.type='button';reject.className='secondary';reject.textContent='প্রত্যাখ্যান';reject.disabled=r.status==='rejected';
+  const del=document.createElement('button');del.type='button';del.className='danger';del.textContent='ডিলিট';
+  approve.addEventListener('click',()=>updateReviewStatus(r.id,'approved'));
+  reject.addEventListener('click',()=>updateReviewStatus(r.id,'rejected'));
+  del.addEventListener('click',()=>deleteReview(r.id));
+  actions.append(approve,reject,del);item.append(title,meta,stars,body,actions);box.appendChild(item);
+ });
+}
+async function updateReviewStatus(id,status){
+ try{
+  const {data,error}=await db.from('product_reviews').update({status}).eq('id',id).select('id');
+  if(error)throw error;if(!data?.length)throw new Error('রিভিউ পরিবর্তনের অনুমতি নেই বা রিভিউ পাওয়া যায়নি।');
+  const row=loadedReviews.find(x=>String(x.id)===String(id));if(row)row.status=status;
+  renderReviewAdminList();say(status==='approved'?'রিভিউ অনুমোদিত হয়েছে।':'রিভিউ প্রত্যাখ্যান করা হয়েছে।','success');
+ }catch(e){say('রিভিউ আপডেট হয়নি: '+e.message,'error');}
+}
+async function deleteReview(id){
+ if(!confirm('এই রিভিউটি স্থায়ীভাবে ডিলিট করবেন?'))return;
+ try{
+  const {data,error}=await db.from('product_reviews').delete().eq('id',id).select('id');
+  if(error)throw error;if(!data?.length)throw new Error('রিভিউ ডিলিট করার অনুমতি নেই বা রিভিউ পাওয়া যায়নি।');
+  loadedReviews=loadedReviews.filter(x=>String(x.id)!==String(id));renderReviewAdminList();say('রিভিউ ডিলিট হয়েছে।','success');
+ }catch(e){say('রিভিউ ডিলিট হয়নি: '+e.message,'error');}
+}
+$('refreshReviews')?.addEventListener('click',loadReviews);
+$('reviewStatusFilter')?.addEventListener('change',renderReviewAdminList);
 
 async function startAdmin() {
  loginMessage('ওয়েবসাইট প্রস্তুত হচ্ছে…');

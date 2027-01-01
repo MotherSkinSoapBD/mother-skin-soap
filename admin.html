@@ -111,6 +111,7 @@ th,td{padding:10px;border-bottom:1px solid var(--line);text-align:left;vertical-
    <div class="grid">
     <div><label for="p_name">পণ্যের নাম</label><input id="p_name" required></div>
     <div><label for="p_price">দাম (৳)</label><input id="p_price" type="number" min="0" step="1" placeholder="প্রকৃত দাম লিখুন"></div>
+    <div><label for="p_discount_percent">ছাড় (%) — না থাকলে ০</label><input id="p_discount_percent" type="number" min="0" max="90" step="1" value="0" placeholder="যেমন ১০"></div>
     <div><label for="p_stock">বর্তমান স্টক (পিস)</label><input id="p_stock" type="number" min="0" step="1" value="0" placeholder="স্টকের পরিমাণ"></div>
     <div class="full"><label for="p_description">পণ্যের বিবরণ</label><textarea id="p_description"></textarea></div>
     <div class="full"><label for="p_image_file">পণ্যের ছবি আপলোড</label><input id="p_image_file" type="file" accept="image/*"><span class="small">নতুন ছবি না দিলে আগের ছবিই থাকবে। অথবা নিচে ছবির সরাসরি URL দিন।</span></div>
@@ -132,7 +133,7 @@ th,td{padding:10px;border-bottom:1px solid var(--line);text-align:left;vertical-
  </div></section>
 
  <section class="panel" id="tab-orders"><div class="card">
-  <div class="actions" style="justify-content:space-between"><h2>ক্রেতাদের অর্ডার</h2><div class="actions"><button id="exportOrders" class="secondary" type="button">CSV ডাউনলোড</button><button id="refreshOrders" class="secondary" type="button">রিফ্রেশ</button></div></div>
+  <div class="actions" style="justify-content:space-between"><h2>ক্রেতাদের অর্ডার</h2><div class="actions"><button id="enableOrderNotifications" class="secondary" type="button">নতুন অর্ডার নোটিফিকেশন চালু</button><button id="exportOrders" class="secondary" type="button">CSV ডাউনলোড</button><button id="refreshOrders" class="secondary" type="button">রিফ্রেশ</button></div></div>
   <div class="metrics" id="orderMetrics"><div class="metric"><strong id="metricOrders">—</strong><span>লোড করা অর্ডার</span></div><div class="metric"><strong id="metricPending">—</strong><span>নতুন অর্ডার</span></div><div class="metric"><strong id="metricRevenue">—</strong><span>লোড করা অর্ডারের মোট অঙ্ক</span></div></div>
   <div class="order-tools"><input id="orderSearch" type="search" placeholder="নাম, ফোন, ঠিকানা বা পণ্য দিয়ে খুঁজুন…" aria-label="অর্ডার খুঁজুন"><select id="orderStatusFilter" aria-label="অর্ডারের অবস্থা অনুযায়ী ফিল্টার"><option value="">সব অর্ডার</option><option>নতুন</option><option>নিশ্চিত</option><option>প্রস্তুত হচ্ছে</option><option>পাঠানো হয়েছে</option><option>সম্পন্ন</option><option>বাতিল</option></select></div>
   <p class="small" id="orderFilterInfo" aria-live="polite">সর্বশেষ ২৫০টি অর্ডার লোড করা হয়।</p>
@@ -246,6 +247,8 @@ async function ensureAdmin(session) {
   // একই লগইনে বারবার লোড করলে লেখা চলাকালীন ফর্মের তথ্য মুছে যেত
   if (activeUserId === user.id) return;
   activeUserId = user.id;
+  if ('Notification' in window && Notification.permission === 'granted') { orderNotificationEnabled = true; $('enableOrderNotifications').textContent = 'নোটিফিকেশন চালু আছে'; $('enableOrderNotifications').disabled = true; }
+  startOrderRealtime();
   $('loginCard').classList.add('hidden');
   $('dashboard').classList.remove('hidden');
   $('signedIn').textContent = 'লগইন: ' + ADMIN_EMAIL;
@@ -254,6 +257,7 @@ async function ensureAdmin(session) {
   if (failed) say('কিছু তথ্য লোড হয়নি: ' + (failed.reason?.message || failed.reason), 'error');
  } else {
   activeUserId = null;
+  if (orderRealtimeChannel && db) { try { db.removeChannel(orderRealtimeChannel); } catch (_) {} orderRealtimeChannel = null; }
   showLogin();
   if (user) {
    await db.auth.signOut();
@@ -363,6 +367,7 @@ function clearProduct() {
  $('p_stock').value = '0';
  $('p_active').checked = true;
  $('p_best_seller').checked = false;
+ $('p_discount_percent').value = '0';
  $('productFormTitle').textContent = 'নতুন পণ্য যোগ করুন';
 }
 $('clearProduct').addEventListener('click', clearProduct);
@@ -401,6 +406,9 @@ async function saveProduct() {
   const sortOrder = Number(sortRaw);
   if (!/^\d+$/.test(stockRaw) || !Number.isSafeInteger(stock) || stock < 0) throw new Error('স্টক শূন্য বা তার বেশি পূর্ণসংখ্যা হতে হবে।');
   if (!Number.isFinite(sortOrder)) throw new Error('পণ্যের ক্রম সঠিক সংখ্যা হতে হবে।');
+   const discountRaw = toLatinDigits($('p_discount_percent').value || '0').trim();
+   const discountPercent = Number(discountRaw);
+   if (!/^\d+$/.test(discountRaw) || !Number.isInteger(discountPercent) || discountPercent < 0 || discountPercent > 90) throw new Error('ছাড় ০ থেকে ৯০ শতাংশের মধ্যে পূর্ণসংখ্যা হতে হবে।');
   const payload = {
    name,
    description: $('p_description').value.trim(),
@@ -409,7 +417,8 @@ async function saveProduct() {
    image_url,
    sort_order: sortOrder,
    active: $('p_active').checked,
-   is_best_seller: $('p_best_seller').checked
+   is_best_seller: $('p_best_seller').checked,
+    discount_percent: discountPercent
   };
   const id = $('productId').value;
   const result = id ? await db.from('products').update(payload).eq('id', id).select('id') : await db.from('products').insert(payload);
@@ -429,7 +438,7 @@ async function loadProducts() {
  if (error) { $('productList').textContent = 'পণ্য লোড হয়নি: ' + error.message; return; }
  $('productList').innerHTML = (data || []).map(p => `<div class="productrow">
   <img src="${esc(p.image_url || BLANK_IMG)}" alt="">
-  <div><strong>${esc(p.name)}</strong><div>৳ ${Number(p.price || 0).toLocaleString('en-BD')} · স্টক: ${Number(p.stock ?? 0).toLocaleString('en-BD')} পিস · ${p.active ? 'প্রকাশিত' : 'লুকানো'}${p.is_best_seller ? ' · ★ বেস্ট সেলার' : ''}</div>${Number(p.stock ?? 0) <= 5 ? `<span class="stock-warning">${Number(p.stock ?? 0) === 0 ? 'স্টক শেষ' : 'স্টক কম — পুনরায় স্টক দিন'}</span>` : ''}<div class="small">${esc(p.description)}</div></div>
+  <div><strong>${esc(p.name)}</strong><div>৳ ${Number(p.price || 0).toLocaleString('en-BD')} · স্টক: ${Number(p.stock ?? 0).toLocaleString('en-BD')} পিস · ${p.active ? 'প্রকাশিত' : 'লুকানো'}${p.is_best_seller ? ' · ★ বেস্ট সেলার' : ''}${Number(p.discount_percent)>0 ? ' · '+Number(p.discount_percent)+'% ছাড়' : ''}</div>${Number(p.stock ?? 0) <= 5 ? `<span class="stock-warning">${Number(p.stock ?? 0) === 0 ? 'স্টক শেষ' : 'স্টক কম — পুনরায় স্টক দিন'}</span>` : ''}<div class="small">${esc(p.description)}</div></div>
   <div class="actions"><button class="secondary" data-edit="${esc(p.id)}" type="button">এডিট</button><button class="danger" data-delete="${esc(p.id)}" type="button">মুছুন</button></div>
  </div>`).join('') || 'এখনো কোনো পণ্য যোগ করা হয়নি।';
  $('productList').querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => editProduct(data.find(p => String(p.id) === b.dataset.edit))));
@@ -447,6 +456,7 @@ function editProduct(p) {
  $('p_sort').value = p.sort_order || 0;
  $('p_active').checked = !!p.active;
  $('p_best_seller').checked = !!p.is_best_seller;
+  $('p_discount_percent').value = Number(p.discount_percent || 0);
  $('productFormTitle').textContent = 'পণ্য পরিবর্তন করুন';
  switchTab('products');
  window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -676,6 +686,39 @@ async function deleteReview(id){
 }
 $('refreshReviews')?.addEventListener('click',loadReviews);
 $('reviewStatusFilter')?.addEventListener('change',renderReviewAdminList);
+
+let orderRealtimeChannel = null;
+let orderNotificationEnabled = false;
+function orderNotice(title, body) {
+ const box = $('globalMsg');
+ if (box) { box.textContent = title + ' — ' + body; box.className = 'msg success'; }
+ if (orderNotificationEnabled && 'Notification' in window && Notification.permission === 'granted') {
+  try { const n = new Notification(title, { body, tag: 'mss-new-order' }); n.onclick = () => { window.focus(); switchTab('orders'); n.close(); }; } catch (e) { console.warn('Browser notification unavailable:', e); }
+ }
+ try { if (navigator.vibrate) navigator.vibrate([120,60,120]); } catch (_) {}
+}
+async function enableOrderNotifications() {
+ if (!('Notification' in window)) { say('এই ব্রাউজারে নোটিফিকেশন সমর্থিত নয়। অর্ডার তালিকা রিফ্রেশ করে দেখতে পারবেন।', 'error'); return; }
+ let permission = Notification.permission;
+ if (permission !== 'granted') permission = await Notification.requestPermission();
+ if (permission !== 'granted') { say('নোটিফিকেশন অনুমতি দেওয়া হয়নি। ব্রাউজারের Site settings থেকে অনুমতি দিতে পারেন।', 'error'); return; }
+ orderNotificationEnabled = true;
+ $('enableOrderNotifications').textContent = 'নোটিফিকেশন চালু আছে';
+ $('enableOrderNotifications').disabled = true;
+ say('নতুন অর্ডারের ব্রাউজার নোটিফিকেশন চালু হয়েছে।', 'success');
+}
+$('enableOrderNotifications')?.addEventListener('click', enableOrderNotifications);
+function startOrderRealtime() {
+ if (!db || orderRealtimeChannel) return;
+ try {
+  orderRealtimeChannel = db.channel('mss-admin-new-orders-' + activeUserId)
+   .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'orders' }, payload => {
+    const row = payload.new || {};
+    orderNotice('নতুন অর্ডার এসেছে', (row.customer_name || 'নাম নেই') + ' · ' + (row.phone || 'ফোন নেই'));
+    loadOrders().catch(e => console.warn('Realtime order refresh failed:', e));
+   }).subscribe(status => { if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') console.warn('Order realtime status:', status); });
+ } catch (e) { console.warn('Order realtime unavailable:', e); }
+}
 
 async function startAdmin() {
  loginMessage('ওয়েবসাইট প্রস্তুত হচ্ছে…');

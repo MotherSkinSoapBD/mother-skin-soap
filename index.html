@@ -146,6 +146,7 @@ nav a,.links a{font-size:15px}
 #mss-image-viewer{position:fixed;inset:0;background:rgba(0,0,0,.86);z-index:99999;display:none;align-items:center;justify-content:center;padding:18px}
 #mss-image-viewer.open{display:flex}#mss-image-viewer img{max-width:96vw;max-height:88vh;object-fit:contain;border-radius:12px}#mss-image-viewer button{position:absolute;top:14px;right:14px;border:0;border-radius:50%;width:42px;height:42px;background:#fff;color:#222;font-size:25px}
 @media(max-width:540px){.mss-product-tools{align-items:stretch}.mss-fav-filter{width:100%}}
+.mss-best-seller{display:inline-flex;align-items:center;gap:5px;margin:0 0 8px;padding:5px 10px;border-radius:999px;background:#fff4d8;color:#76551a;border:1px solid #e7d19b;font-size:12px;font-weight:800;line-height:1.4}
 </style>
 <style id="mss-search-visibility-fix">
 /* Keep filtered product cards hidden even when responsive layout rules set display:flex!important. */
@@ -269,6 +270,8 @@ function renderProducts(list){
   const img=document.createElement('img');img.src=p.image_url||'';img.alt=p.name||'Mother Skin Soap';img.loading='lazy';img.classList.add('mss-image-zoom');img.onerror=()=>{img.style.display='none';};
   const info=document.createElement('div');info.className='product-info';
   const tag=document.createElement('span');tag.className='tag';tag.textContent='হ্যান্ডমেড সাবান';
+  const bestSeller=p.is_best_seller?document.createElement('span'):null;
+  if(bestSeller){bestSeller.className='mss-best-seller';bestSeller.textContent='★ বেস্ট সেলার';}
   const h=document.createElement('h3');h.textContent=p.name||'সাবান';
   const desc=document.createElement('p');desc.textContent=p.description||'';
   const price=document.createElement('div');price.className='price';price.textContent='৳ '+bn(p.price)+' / পিস';
@@ -286,8 +289,8 @@ function renderProducts(list){
   if(stock<1){link.setAttribute('aria-disabled','true');link.addEventListener('click',e=>{e.preventDefault();alert('দুঃখিত, এই পণ্যটি বর্তমানে স্টকে নেই।');});}
   actions.append(fav,link);
   const reviews=document.createElement('section');reviews.className='mss-reviews';reviews.dataset.reviewProduct=String(p.id);
-  reviews.innerHTML='<p class="mss-review-summary">⭐ রেটিং লোড হচ্ছে…</p><div class="mss-review-list"></div><form class="mss-review-form"><strong>আপনার মতামত দিন</strong><input name="customer_name" maxlength="80" required placeholder="আপনার নাম" aria-label="আপনার নাম"><select name="rating" required aria-label="স্টার রেটিং"><option value="">রেটিং নির্বাচন করুন</option><option value="5">★★★★★ — ৫ স্টার</option><option value="4">★★★★☆ — ৪ স্টার</option><option value="3">★★★☆☆ — ৩ স্টার</option><option value="2">★★☆☆☆ — ২ স্টার</option><option value="1">★☆☆☆☆ — ১ স্টার</option></select><textarea name="review_text" maxlength="1000" required placeholder="সাবানটি সম্পর্কে আপনার অভিজ্ঞতা লিখুন"></textarea><button class="btn primary" type="submit">রিভিউ জমা দিন</button><p class="mss-review-note">আপনার রিভিউ অ্যাডমিন অনুমোদনের পর প্রকাশিত হবে।</p></form>';
-  info.append(tag,h,desc,price,stockLabel,qtyBox,subtotal,actions,reviews);card.append(img,info);grid.appendChild(card);
+  reviews.innerHTML='<p class="mss-review-summary">⭐ রেটিং লোড হচ্ছে…</p><div class="mss-review-list"></div><form class="mss-review-form"><strong>আপনার মতামত দিন</strong><input name="customer_name" maxlength="80" required placeholder="আপনার নাম" aria-label="আপনার নাম"><select name="rating" required aria-label="স্টার রেটিং"><option value="">রেটিং নির্বাচন করুন</option><option value="5">★★★★★ — ৫ স্টার</option><option value="4">★★★★☆ — ৪ স্টার</option><option value="3">★★★☆☆ — ৩ স্টার</option><option value="2">★★☆☆☆ — ২ স্টার</option><option value="1">★☆☆☆☆ — ১ স্টার</option></select><textarea name="review_text" maxlength="1000" required placeholder="প্রোডাক্ট সম্পর্কে আপনার অভিজ্ঞতা লিখুন"></textarea><button class="btn primary" type="submit">রিভিউ জমা দিন</button><p class="mss-review-note">আপনার রিভিউ অ্যাডমিন অনুমোদনের পর প্রকাশিত হবে।</p></form>';
+  info.append(tag);if(bestSeller)info.append(bestSeller);info.append(h,desc,price,stockLabel,qtyBox,subtotal,actions,reviews);card.append(img,info);grid.appendChild(card);
  });
  bindCart();applyProductFilters();
 }
@@ -367,7 +370,7 @@ async function loadPublicData(){
  const timeoutMs=15000;
  const withTimeout=(promise,label)=>Promise.race([promise,new Promise((_,reject)=>setTimeout(()=>reject(new Error(label+' লোড হতে সময় লাগছে।')),timeoutMs))]);
  const settingsPromise=withTimeout(db.from('site_settings').select('*').eq('id',1).maybeSingle(),'সাইটের সেটিংস').then(({data,error})=>{if(error)throw error;if(data)applySettings(data);}).catch(error=>{console.warn('Settings unavailable:',error);const hint=$('cartHint');if(hint)hint.textContent='কিছু সাইট সেটিংস লোড হয়নি; পণ্য ও অর্ডার চালু রাখার চেষ্টা করা হচ্ছে।';});
- const productsPromise=withTimeout(db.from('products').select('id,name,description,price,stock,image_url,active,sort_order').eq('active',true).order('sort_order',{ascending:true}),'পণ্য').then(async ({data,error})=>{if(error)throw error;renderProducts(data||[]);await loadApprovedProductReviews();}).catch(error=>{console.error('Products load failed:',error);if(status)status.textContent='পণ্য লোড হয়নি: '+(error.message||'Supabase products টেবিল/অনুমতি পরীক্ষা করুন।');renderProducts([]);});
+ const productsPromise=withTimeout(db.from('products').select('id,name,description,price,stock,image_url,active,sort_order,is_best_seller').eq('active',true).order('sort_order',{ascending:true}),'পণ্য').then(async ({data,error})=>{if(error)throw error;renderProducts(data||[]);await loadApprovedProductReviews();}).catch(error=>{console.error('Products load failed:',error);if(status)status.textContent='পণ্য লোড হয়নি: '+(error.message||'Supabase products টেবিল/অনুমতি পরীক্ষা করুন।');renderProducts([]);});
  await Promise.allSettled([settingsPromise,productsPromise]);
 }
 $('waForm').addEventListener('submit',async function(e){

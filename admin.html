@@ -117,6 +117,7 @@ th,td{padding:10px;border-bottom:1px solid var(--line);text-align:left;vertical-
     <div class="full"><label for="p_image_url">ছবির URL</label><input id="p_image_url" type="url" placeholder="https://..."></div>
     <div><label for="p_sort">ক্রম</label><input id="p_sort" type="number" value="0"></div>
     <div><label><input id="p_active" type="checkbox" checked> ওয়েবসাইটে প্রকাশ করুন</label></div>
+    <div><label><input id="p_best_seller" type="checkbox"> বেস্ট সেলার হিসেবে দেখান</label></div>
    </div>
    <div class="actions" style="margin-top:14px"><button id="saveProduct" type="button">পণ্য সেভ করুন</button><button class="secondary" id="clearProduct" type="button">ফর্ম খালি করুন</button></div>
   </div>
@@ -361,6 +362,7 @@ function clearProduct() {
  $('p_sort').value = '0';
  $('p_stock').value = '0';
  $('p_active').checked = true;
+ $('p_best_seller').checked = false;
  $('productFormTitle').textContent = 'নতুন পণ্য যোগ করুন';
 }
 $('clearProduct').addEventListener('click', clearProduct);
@@ -406,7 +408,8 @@ async function saveProduct() {
    stock,
    image_url,
    sort_order: sortOrder,
-   active: $('p_active').checked
+   active: $('p_active').checked,
+   is_best_seller: $('p_best_seller').checked
   };
   const id = $('productId').value;
   const result = id ? await db.from('products').update(payload).eq('id', id).select('id') : await db.from('products').insert(payload);
@@ -426,7 +429,7 @@ async function loadProducts() {
  if (error) { $('productList').textContent = 'পণ্য লোড হয়নি: ' + error.message; return; }
  $('productList').innerHTML = (data || []).map(p => `<div class="productrow">
   <img src="${esc(p.image_url || BLANK_IMG)}" alt="">
-  <div><strong>${esc(p.name)}</strong><div>৳ ${Number(p.price || 0).toLocaleString('en-BD')} · স্টক: ${Number(p.stock ?? 0).toLocaleString('en-BD')} পিস · ${p.active ? 'প্রকাশিত' : 'লুকানো'}</div>${Number(p.stock ?? 0) <= 5 ? `<span class="stock-warning">${Number(p.stock ?? 0) === 0 ? 'স্টক শেষ' : 'স্টক কম — পুনরায় স্টক দিন'}</span>` : ''}<div class="small">${esc(p.description)}</div></div>
+  <div><strong>${esc(p.name)}</strong><div>৳ ${Number(p.price || 0).toLocaleString('en-BD')} · স্টক: ${Number(p.stock ?? 0).toLocaleString('en-BD')} পিস · ${p.active ? 'প্রকাশিত' : 'লুকানো'}${p.is_best_seller ? ' · ★ বেস্ট সেলার' : ''}</div>${Number(p.stock ?? 0) <= 5 ? `<span class="stock-warning">${Number(p.stock ?? 0) === 0 ? 'স্টক শেষ' : 'স্টক কম — পুনরায় স্টক দিন'}</span>` : ''}<div class="small">${esc(p.description)}</div></div>
   <div class="actions"><button class="secondary" data-edit="${esc(p.id)}" type="button">এডিট</button><button class="danger" data-delete="${esc(p.id)}" type="button">মুছুন</button></div>
  </div>`).join('') || 'এখনো কোনো পণ্য যোগ করা হয়নি।';
  $('productList').querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => editProduct(data.find(p => String(p.id) === b.dataset.edit))));
@@ -443,6 +446,7 @@ function editProduct(p) {
  $('p_image_file').value = '';
  $('p_sort').value = p.sort_order || 0;
  $('p_active').checked = !!p.active;
+ $('p_best_seller').checked = !!p.is_best_seller;
  $('productFormTitle').textContent = 'পণ্য পরিবর্তন করুন';
  switchTab('products');
  window.scrollTo({ top: 0, behavior: 'smooth' });
